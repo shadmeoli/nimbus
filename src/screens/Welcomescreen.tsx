@@ -9,24 +9,39 @@ import { useDropzone } from "react-dropzone";
 import { useNavigate } from "react-router-dom";
 import Desktop from "../assets/dicon.png";
 // import { countReducer } from "../store/homeStore";
+import { AppImageInstaller } from "../script/Installer";
+
+interface AppData {
+  app_name: string;
+  appimage_file_location: string;
+  appimage_app_icon: string;
+}
 
 interface FileUploadProps {
   className: string;
   setIsValidAppImage: CallableFunction;
+  appData: CallableFunction;
 }
 
 export function FileUpload(props: FileUploadProps) {
-  const { setIsValidAppImage } = props;
+  const { setIsValidAppImage, appData } = props;
   const [merchImage, setMerchImage] = useState<any[]>([]);
   const [appName, setAppName] = useState<string>("");
-  // const [appFilePath, setAppFilePath] = useState<string>("")
   const [isAppImage, setIsAppImage] = useState<boolean>(false);
 
   const { getRootProps, getInputProps } = useDropzone({
     onDrop: (acceptedFiles) => {
       setMerchImage([...merchImage, acceptedFiles[0]]);
       setAppName(acceptedFiles[0].name);
-      setIsAppImage(acceptedFiles[0].type.endsWith(".AppImage") ? true : false);
+      setIsAppImage(true);
+      appData(() => {
+        return {
+          appName: appName,
+          appimage_app_icon: "",
+          appimage_file_location: "",
+        };
+      });
+
       setIsValidAppImage(() => {
         return isAppImage;
       });
@@ -34,13 +49,11 @@ export function FileUpload(props: FileUploadProps) {
       if (!isAppImage) {
         setAppName("");
         new Notification("Unsupported file", {
-          body: "Please upload an AppImage file instead",
+          body: `Please upload an AppImage file instead. ${acceptedFiles[0].type}`,
         });
         setIsValidAppImage(() => true);
       }
-
       const reader = new FileReader();
-
       reader.onload = () => {
         const file = reader.result;
         console.log(file);
@@ -71,15 +84,33 @@ export function FileUpload(props: FileUploadProps) {
 export default function Welcomescreen() {
   // const navigate = useNavigate()
   const [showInstallButton, setShowInstallButton] = useState<boolean>(false);
+  const [appData, setAppData] = useState<AppData>({} as AppData);
+
+  function DownloadApp() {
+    const installer = new AppImageInstaller(
+      appData.app_name,
+      appData.appimage_file_location,
+      appData.appimage_app_icon
+    );
+    installer.installAppImage();
+  }
 
   return (
     <>
       <div className="w-screen h-screen flex flex-col items-center space-y-4 justify-center font-primary bg-slate-100 ">
         <div className="w-[80%] flex flex-row items-center justify-between space-y-4 p-4 bg-slate-50">
-          <FileUpload
-            setIsValidAppImage={setShowInstallButton}
-            className="dragable h-60 w-60 border-dashed border-2"
-          />
+          <div onDragEnd={DownloadApp} draggable={showInstallButton}>
+            {!showInstallButton && (
+              <FileUpload
+                setIsValidAppImage={setShowInstallButton}
+                className="dragable h-60 w-60 border-dashed border-2"
+                appData={setAppData}
+              />
+            )}
+            {showInstallButton && (
+              <div className="h-40 w-40 bg-slate-800 rounded-xl"></div>
+            )}
+          </div>
           {showInstallButton && (
             <>
               <span className="font-bold text-8xl text-slate-400">&rarr;</span>
