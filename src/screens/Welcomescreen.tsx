@@ -6,7 +6,7 @@
  */
 import { useState } from "react";
 import { useDropzone } from "react-dropzone";
-import { useNavigate } from "react-router-dom";
+// import { useNavigate } from "react-router-dom";
 import Desktop from "../assets/dicon.png";
 // import { countReducer } from "../store/homeStore";
 import { AppImageInstaller } from "../script/Installer";
