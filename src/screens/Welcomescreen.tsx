@@ -4,12 +4,13 @@
  *
  * You can also uncomment the user effect to view notifications
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useDropzone } from "react-dropzone";
 // import { useNavigate } from "react-router-dom";
 import Desktop from "../assets/dicon.png";
+import Entry from "../assets/entry.png";
 // import { countReducer } from "../store/homeStore";
-import { AppImageInstaller } from "../script/Installer";
+// import { AppImageInstaller } from "../script/Installer";
 
 interface AppData {
   app_name: string;
@@ -34,12 +35,10 @@ export function FileUpload(props: FileUploadProps) {
       setMerchImage([...merchImage, acceptedFiles[0]]);
       setAppName(acceptedFiles[0].name);
       setIsAppImage(true);
-      appData(() => {
-        return {
-          appName: appName,
-          appimage_app_icon: "",
-          appimage_file_location: "",
-        };
+      appData({
+        appName: appName,
+        appimage_app_icon: "",
+        appimage_file_location: "",
       });
 
       setIsValidAppImage(() => {
@@ -87,12 +86,12 @@ export default function Welcomescreen() {
   const [appData, setAppData] = useState<AppData>({} as AppData);
 
   function DownloadApp() {
-    const installer = new AppImageInstaller(
-      appData.app_name,
-      appData.appimage_file_location,
-      appData.appimage_app_icon
-    );
-    installer.installAppImage();
+    // const installer = new AppImageInstaller(
+    //   appData.app_name,
+    //   appData.appimage_file_location,
+    //   appData.appimage_app_icon
+    // );
+    // installer.installAppImage();
   }
 
   return (
@@ -100,20 +99,34 @@ export default function Welcomescreen() {
       <div className="w-screen h-screen flex flex-col items-center space-y-4 justify-center font-primary bg-slate-100 ">
         <div className="w-[80%] flex flex-row items-center justify-between space-y-4 p-4 bg-slate-50">
           <div onDragEnd={DownloadApp} draggable={showInstallButton}>
-            <FileUpload
-              setIsValidAppImage={setShowInstallButton}
-              className="dragable h-60 w-60 border-dashed border-2"
-              appData={setAppData}
-            />
+            {!showInstallButton && (
+              <FileUpload
+                setIsValidAppImage={setShowInstallButton}
+                className="dragable h-60 w-60 border-dashed border-2"
+                appData={setAppData}
+              />
+            )}
             {showInstallButton && (
-              <div className="h-40 w-40 bg-slate-800 rounded-xl"></div>
+              <div className="rounded-xl">
+                <img
+                  draggable={showInstallButton}
+                  className="h-40"
+                  src={Desktop}
+                  alt=""
+                />
+              </div>
             )}
           </div>
           {showInstallButton && (
             <>
               <span className="font-bold text-8xl text-slate-400">&rarr;</span>
               <button>
-                <img className="h-60" src={Desktop} alt="" />
+                <img
+                  draggable={showInstallButton}
+                  className="h-60"
+                  src={Entry}
+                  alt=""
+                />
               </button>
             </>
           )}

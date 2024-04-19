@@ -39,7 +39,7 @@
       "deb",
       "rpm"
     ],
-    "artifactName": "${productName}-Linux-${version}.${ext}"
+    "artifactName": "${productName}-${version}.${ext}"
   },
   "flatpak": {
     "base": "electron18"
