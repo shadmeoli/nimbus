@@ -1,11 +1,8 @@
-/**
- * @see https://www.electron.build/configuration/configuration
- */
 {
   "$schema": "https://raw.githubusercontent.com/electron-userland/electron-builder/master/packages/app-builder-lib/scheme.json",
-  "appId": "YourAppID",
+  "appId": "com.shad.appimage_installer",
   "asar": true,
-  "productName": "YourAppName",
+  "productName": "AppImage Installer",
   "directories": {
     "output": "release/${version}"
   },
@@ -38,8 +35,25 @@
   },
   "linux": {
     "target": [
-      "AppImage"
+      "AppImage",
+      "deb",
+      "rpm"
     ],
     "artifactName": "${productName}-Linux-${version}.${ext}"
+  },
+  "flatpak": {
+    "base": "electron18"
+  },
+  "snap": {
+    "confinement": "strict",
+    "grade": "stable",
+    "title": "YourAppName",
+    "summary": "Your app summary",
+    "description": "Your detailed app description",
+    "plugs": [
+      "network",
+      "desktop",
+      "desktop-legacy"
+    ]
   }
 }

@@ -100,13 +100,11 @@ export default function Welcomescreen() {
       <div className="w-screen h-screen flex flex-col items-center space-y-4 justify-center font-primary bg-slate-100 ">
         <div className="w-[80%] flex flex-row items-center justify-between space-y-4 p-4 bg-slate-50">
           <div onDragEnd={DownloadApp} draggable={showInstallButton}>
-            {!showInstallButton && (
-              <FileUpload
-                setIsValidAppImage={setShowInstallButton}
-                className="dragable h-60 w-60 border-dashed border-2"
-                appData={setAppData}
-              />
-            )}
+            <FileUpload
+              setIsValidAppImage={setShowInstallButton}
+              className="dragable h-60 w-60 border-dashed border-2"
+              appData={setAppData}
+            />
             {showInstallButton && (
               <div className="h-40 w-40 bg-slate-800 rounded-xl"></div>
             )}
