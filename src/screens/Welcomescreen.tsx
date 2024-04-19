@@ -46,15 +46,17 @@ export default function Welcomescreen() {
           appimage_file_location: "",
         });
 
-        setIsAppImage(true);
-
-        if (!isAppImage) {
+        if (appName.split(".")[appName.split(".").length - 1] !== "AppImage") {
+          setIsAppImage(true);
+          setShowInstallButton(true);
+        } else {
           setAppName("");
           new Notification("Unsupported file", {
-            body: `Please upload an AppImage file instead. ${acceptedFiles[0].type}`,
+            body: `Please upload an AppImage file instead.`,
           });
-          setIsAppImage(true);
+          setIsAppImage(false);
         }
+
         const reader = new FileReader();
         reader.onload = () => {
           const file = reader.result;
@@ -78,7 +80,6 @@ export default function Welcomescreen() {
             Select AppImage
           </p>
         </div>
-        <h1 className="font-light text-xs">{appName}</h1>
       </>
     );
   }
@@ -118,7 +119,7 @@ export default function Welcomescreen() {
         </div>
         {showInstallButton && (
           <h1 className="text-light text-sm tracking-wide text-slate-600">
-            Drag to install
+            Drag to install {appName.split(".")[0]}
           </h1>
         )}
       </div>
