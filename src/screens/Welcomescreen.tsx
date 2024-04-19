@@ -4,7 +4,7 @@
  *
  * You can also uncomment the user effect to view notifications
  */
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useDropzone } from "react-dropzone";
 // import { useNavigate } from "react-router-dom";
 import Desktop from "../assets/dicon.png";

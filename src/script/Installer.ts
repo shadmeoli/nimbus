@@ -1,7 +1,7 @@
 /**
  *
- * TODO: I am aiming to use bun instead for the Appimage installation and
- * communicating with os.
+ * TODO: I am aiming to use the OS module for the Appimage installation and
+ * communicating with the file system.
  *
  * Features to be implemented:
  *      - [ ] Extract the AppImage File based on the location fo the file
@@ -10,3 +10,19 @@
  *      - [ ] Add an option unsinstall the app or also cancle install which will
  *              clean the cache
  */
+// import { $ } from "bun";
+import { AppDetails } from "../interfaces/home";
+
+export class AppImageHandler {
+  public installApp() {}
+
+  public StageApp() {}
+
+  public unistallApp(packet: AppDetails): boolean {
+    return true;
+  }
+
+  public appEntryConfig(packet: AppDetails): boolean {
+    return false;
+  }
+}
