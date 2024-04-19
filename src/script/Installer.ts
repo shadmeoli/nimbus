@@ -2,6 +2,19 @@
 import * as fs from "fs";
 import * as path from "path";
 
+enum InstallationStateValues {
+  done = "Done",
+  pending = "Pending",
+  canceled = "Canceled",
+  notInstalled = "NotInstalled",
+  uninstalled = "Uninstalled",
+}
+
+interface InstallationResult {
+  installation_state: InstallationStateValues;
+  app_name: string;
+  app_version: string;
+}
 export class AppImageInstaller {
   appName: string;
   appImagePath: string;
@@ -37,9 +50,12 @@ export class AppImageInstaller {
     console.log(`AppImage made executable: ${this.appImagePath}`);
   }
 
-  installAppImage(): void {
+  public installAppImage(): InstallationResult {
     this.makeAppImageExecutable();
     this.createDesktopEntry();
     console.log("AppImage installation completed successfully.");
+    return {
+      installation_state: InstallationStateValues.done,
+    } as InstallationResult;
   }
 }
