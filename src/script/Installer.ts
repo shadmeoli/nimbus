@@ -11,6 +11,8 @@
  *              clean the cache
  */
 // import { $ } from "bun";
+import fs
+
 import { AppDetails } from "../interfaces/home";
 
 export class AppImageHandler {
