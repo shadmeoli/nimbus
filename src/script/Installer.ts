@@ -25,6 +25,11 @@ class Cache {
     // [ ] - clear all app based cache.
     return app_cache_mapping;
   }
+
+  // TODO: getting the file that
+  public update() {}
+
+  public create() {}
 }
 
 // export class AppImageHandler {
