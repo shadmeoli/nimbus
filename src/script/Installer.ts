@@ -13,11 +13,19 @@
 import { $ } from "bun";
 
 import { readFile, writeFile } from "fs";
-// import { AppDetails, Cache, State } from "../interfaces/home";
+import { AppDetails, Cache, State } from "../interfaces/home";
 
-// class Cache {
+class Cache {
+  public clear(app_name: string): Cache {
+    // TODO: clean up the type inferences
+    let app_cache_mapping: Cache = {} as Cache;
 
-// }
+    // [ ] - locate the file references
+    // [ ] - clear all the references
+    // [ ] - clear all app based cache.
+    return app_cache_mapping;
+  }
+}
 
 // export class AppImageHandler {
 //   public installApp() {}
