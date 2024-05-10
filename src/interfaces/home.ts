@@ -1,18 +1,3 @@
-export interface State {
-  counter: number
-}
-
-export interface Actions {
-  increment: (qty: number) => void
-  reset: (qty: number) => void
-}
-
-
-export interface Action {
-  type: keyof Actions
-  qty: number
-}
-
 enum PermissionLevel {
   root = "root",
   user = "user",
@@ -26,4 +11,22 @@ export interface AppDetails {
   appimage_location: string;
   installed: boolean;
   permission_level: PermissionLevel;
+}
+
+export enum State {
+  staged = "staged",
+  draft = "draft",
+  installed = "installed",
+  unistalled = "uninstalled",
+}
+
+export interface Cache {
+  app_name: string; // the app image name
+  extention: string; // defaulting to app image since that is the only accepted file type
+  installation_state: State.staged; // staged will always be the default process unless a user decides to stop the installation and
+  // then is will be updated to draft
+  __self_distruct: boolean; // a trigger for self distruct batching trigger that will unistall the and clear each
+  // reference of the app
+  __created_at: Date;
+  __updated_at: Date;
 }

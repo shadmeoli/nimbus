@@ -13,23 +13,7 @@
 import { $ } from "bun";
 
 import { readFile, writeFile } from "fs";
-import { AppDetails } from "../interfaces/home";
-
-enum State {
-  staged = "staged",
-  draft = "draft",
-  installed = "installed",
-  unistalled = "uninstalled",
-}
-
-interface Cache {
-  app_name: string; // the app image name
-  extention: string; // defaulting to app image since that is the only accepted file type
-  installation_state: State.staged; // staged will always be the default process unless a user decides to stop the installation and
-  // then is will be updated to draft
-  __created_at: Date;
-  __updated_at: Date;
-}
+// import { AppDetails, Cache, State } from "../interfaces/home";
 
 // class Cache {
 
