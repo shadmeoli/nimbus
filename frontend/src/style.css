@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+/* Theme is driven by a `.dark` class on <html> (set from the system preference in main.js). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", "Geist", ui-sans-serif, system-ui, "Cantarell", "Noto Sans", sans-serif;
+
+  --color-paper: #f6f2ec;
+  --color-paper-dark: #171513;
+  --color-ink: #1f1c19;
+  --color-ink-dark: #f1ece6;
+  --color-accent: #6d5cff;
+  --color-accent-2: #ff7a59;
+
+  --ease-spring: cubic-bezier(0.2, 0.9, 0.25, 1.15);
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --animate-drift: drift 7s ease-in-out infinite;
+  --animate-flow: flow 1.1s linear infinite;
+  --animate-pop: pop 0.5s var(--ease-spring) both;
+  --animate-hop: hop 0.6s var(--ease-spring) both;
+
+  @keyframes drift {
+    0%, 100% { transform: translate(0, 0); }
+    25% { transform: translate(4px, -6px); }
+    50% { transform: translate(-3px, -10px); }
+    75% { transform: translate(-6px, -3px); }
+  }
+  @keyframes flow {
+    to { stroke-dashoffset: -20; }
+  }
+  @keyframes pop {
+    0% { transform: scale(0); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  @keyframes hop {
+    0%, 100% { translate: 0 0; }
+    40% { translate: 0 -14px; }
+  }
+}
+
+@layer components {
+  /* Installer window surface: warm paper, single-hue (monotone) shading. */
+  .window-surface {
+    background-color: var(--color-paper);
+    background-image:
+      radial-gradient(120% 90% at 0% 0%, rgb(255 255 255 / 0.65), transparent 60%),
+      radial-gradient(100% 80% at 100% 100%, rgb(214 204 191 / 0.55), transparent 60%);
+
+    @variant dark {
+      background-color: var(--color-paper-dark);
+      background-image:
+        radial-gradient(120% 90% at 0% 0%, rgb(255 245 235 / 0.06), transparent 60%),
+        radial-gradient(100% 80% at 100% 100%, rgb(0 0 0 / 0.35), transparent 60%);
+    }
+  }
+
+  /* Film grain overlay. Static, so it costs nothing per frame. */
+  .grain::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    pointer-events: none;
+    background-image: url("/noise.svg");
+    background-size: 220px 220px;
+    opacity: 0.16;
+    mix-blend-mode: multiply;
+
+    @variant dark {
+      opacity: 0.09;
+      mix-blend-mode: screen;
+    }
+  }
+
+  /* Desktop backdrop for the mockup only. */
+  .desk {
+    background:
+      radial-gradient(80% 60% at 20% 10%, #e6e0d7, transparent 60%),
+      radial-gradient(70% 60% at 90% 90%, #c9c1b5, transparent 60%),
+      #d8d2c9;
+
+    @variant dark {
+      background:
+        radial-gradient(80% 60% at 20% 10%, #24211e, transparent 60%),
+        radial-gradient(70% 60% at 90% 90%, #070706, transparent 60%),
+        #100f0e;
+    }
+  }
+
+  .cursor-arrow {
+    transform-origin: 2px 2px;
+    transition: transform 0.45s var(--ease-out-soft);
+  }
+}
+
+/* Inside the real app the page *is* the window: no desktop backdrop. */
+html.app,
+html.app body {
+  background: transparent;
+}
+html.app #window {
+  width: 100vw;
+  height: 100vh;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

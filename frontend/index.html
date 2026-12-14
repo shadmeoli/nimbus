@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AppImage Installer</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body class="desk relative flex min-h-screen items-center justify-center font-sans antialiased select-none">
+    <!-- Mockup-only controls (not part of the real installer window) -->
+    <div
+      id="mock-toolbar"
+      class="fixed top-5 left-1/2 z-50 flex whitespace-nowrap -translate-x-1/2 items-center gap-1 rounded-full bg-white/60 p-1 text-[12px] font-medium text-ink/70 ring-1 ring-black/5 backdrop-blur-md dark:bg-white/10 dark:text-ink-dark/70 dark:ring-white/10"
+    >
+      <span class="px-3 text-ink/40 dark:text-ink-dark/40">Mockup</span>
+      <button data-mock="theme" class="rounded-full px-3 py-1.5 hover:bg-black/5 dark:hover:bg-white/10">Toggle theme</button>
+      <button data-mock="install" class="rounded-full px-3 py-1.5 hover:bg-black/5 dark:hover:bg-white/10">Simulate install</button>
+      <button data-mock="reset" class="rounded-full px-3 py-1.5 hover:bg-black/5 dark:hover:bg-white/10">Reset</button>
+      <button data-mock="empty" class="rounded-full px-3 py-1.5 hover:bg-black/5 dark:hover:bg-white/10">Empty</button>
+      <button data-mock="error" class="rounded-full px-3 py-1.5 hover:bg-black/5 dark:hover:bg-white/10">Error</button>
+    </div>
+
+    <!-- Installer window -->
+    <div
+      id="window"
+      data-state="empty"
+      class="window-surface grain group/win relative h-[460px] w-[680px] overflow-hidden rounded-[22px] text-ink ring-1 ring-black/10 dark:text-ink-dark dark:ring-white/10"
+    >
+      <!-- Title bar -->
+      <header
+        class="relative z-30 flex h-12 items-center justify-between px-4"
+        style="--wails-draggable: drag"
+      >
+        <div class="flex items-center gap-2.5">
+          <img id="title-icon" src="/app.svg" alt="" class="size-[18px] rounded-[5px]" />
+          <span id="title-text" class="text-[13px] font-semibold tracking-tight text-ink/75 dark:text-ink-dark/75">AppImage Installer</span>
+        </div>
+        <div class="flex items-center gap-1.5" style="--wails-draggable: no-drag">
+          <button
+            id="win-min"
+            aria-label="Minimize"
+            class="grid size-7 place-items-center rounded-full text-ink/45 transition hover:bg-ink/8 hover:text-ink/80 dark:text-ink-dark/45 dark:hover:bg-white/10 dark:hover:text-ink-dark/80"
+          >
+            <svg viewBox="0 0 16 16" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 8h8" /></svg>
+          </button>
+          <button
+            id="win-close"
+            aria-label="Close"
+            class="grid size-7 place-items-center rounded-full text-ink/45 transition hover:bg-[#ff5f57]/15 hover:text-[#e0443e] dark:text-ink-dark/45"
+          >
+            <svg viewBox="0 0 16 16" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Floating cursor companions (rendered by main.js) -->
+      <div id="cursors" class="pointer-events-none absolute inset-0 z-20" aria-hidden="true"></div>
+
+      <!-- Stage -->
+      <main class="relative z-10 flex h-[316px] items-center justify-center gap-10 px-10">
+        <!-- App -->
+        <div class="flex w-40 flex-col items-center">
+          <!-- Empty state: nothing loaded yet -->
+          <button
+            id="choose-tile"
+            class="hidden size-32 flex-col items-center justify-center gap-2 rounded-[30px] border-2 border-dashed border-ink/20 bg-white/30 text-ink/45 transition hover:border-ink/35 hover:text-ink/70 group-data-[state=empty]/win:flex group-data-[state=error]/win:flex dark:border-ink-dark/20 dark:bg-white/[0.03] dark:text-ink-dark/45 dark:hover:text-ink-dark/70"
+          >
+            <svg viewBox="0 0 24 24" class="size-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" /></svg>
+            <span class="text-[12px] font-semibold">Choose file</span>
+          </button>
+          <button
+            id="app-icon"
+            aria-label="Drag the app to Applications to install"
+            class="group-data-[state=empty]/win:hidden group-data-[state=error]/win:hidden relative size-32 cursor-grab touch-none rounded-[30px] outline-none transition duration-300 ease-out-soft focus-visible:ring-4 focus-visible:ring-accent/40 active:cursor-grabbing data-[lifted=true]:scale-90 data-[lifted=true]:opacity-25 group-data-[state=done]/win:scale-90 group-data-[state=done]/win:opacity-30 group-data-[state=done]/win:grayscale"
+          >
+            <img id="app-img" src="/app.svg" alt="" draggable="false" class="size-full object-contain" />
+          </button>
+          <p id="app-name" class="mt-4 max-w-40 truncate text-[14px] font-semibold tracking-tight">No AppImage</p>
+          <p id="app-meta" class="mt-0.5 max-w-40 truncate text-[11.5px] text-ink/45 dark:text-ink-dark/45">&nbsp;</p>
+        </div>
+
+        <!-- Arrow -->
+        <div class="-mt-12 transition duration-500 group-data-[state=done]/win:opacity-0" aria-hidden="true">
+          <svg viewBox="0 0 120 24" class="h-6 w-[120px] text-ink/25 dark:text-ink-dark/25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4 12h102" stroke-dasharray="2 8" class="animate-flow" />
+            <path d="M104 6l8 6-8 6" stroke-linejoin="round" />
+          </svg>
+        </div>
+
+        <!-- Drop target -->
+        <div class="flex w-40 flex-col items-center">
+          <div
+            id="drop-target"
+            data-over="false"
+            class="relative grid size-32 place-items-center rounded-[30px] border-2 border-dashed border-ink/20 bg-white/30 transition duration-300 ease-spring dark:border-ink-dark/20 dark:bg-white/[0.03] data-[over=true]:scale-[1.08] data-[over=true]:border-solid data-[over=true]:border-accent data-[over=true]:bg-accent/10 group-data-[state=done]/win:border-solid group-data-[state=done]/win:border-transparent group-data-[state=done]/win:bg-white/60 group-data-[state=done]/win:border-ink/10 dark:group-data-[state=done]/win:border-white/10 dark:group-data-[state=done]/win:bg-white/[0.06]"
+          >
+            <!-- Folder glyph (idle) -->
+            <svg
+              id="folder-glyph"
+              viewBox="0 0 48 48"
+              class="size-12 text-ink/20 transition duration-300 dark:text-ink-dark/20 group-data-[state=installing]/win:opacity-0 group-data-[state=done]/win:opacity-0"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linejoin="round"
+            >
+              <path d="M6 14a4 4 0 0 1 4-4h9l4 5h15a4 4 0 0 1 4 4v15a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z" />
+            </svg>
+
+            <!-- Progress ring (installing) -->
+            <svg id="progress" viewBox="0 0 64 64" class="absolute size-16 -rotate-90 opacity-0 transition group-data-[state=installing]/win:opacity-100">
+              <circle cx="32" cy="32" r="26" fill="none" stroke-width="5" class="stroke-ink/10 dark:stroke-ink-dark/10" />
+              <circle
+                id="progress-bar"
+                cx="32"
+                cy="32"
+                r="26"
+                fill="none"
+                stroke-width="5"
+                stroke-linecap="round"
+                class="stroke-accent transition-[stroke-dashoffset] duration-500 ease-out-soft"
+                stroke-dasharray="163.4"
+                stroke-dashoffset="163.4"
+              />
+            </svg>
+
+            <!-- Installed app (done) -->
+            <img
+              id="installed-icon"
+              src="/app.svg"
+              alt=""
+              class="absolute hidden size-[88px] object-contain group-data-[state=done]/win:block group-data-[state=done]/win:animate-pop"
+            />
+            <span
+              class="absolute -right-2 -bottom-2 hidden size-8 place-items-center rounded-full bg-emerald-500 text-white ring-4 ring-paper group-data-[state=done]/win:grid group-data-[state=done]/win:animate-pop dark:ring-paper-dark"
+              style="animation-delay: 0.15s"
+            >
+              <svg viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7" /></svg>
+            </span>
+          </div>
+          <p class="mt-4 text-[14px] font-semibold tracking-tight">Applications</p>
+          <p id="apps-dir" class="mt-0.5 font-mono text-[11px] text-ink/45 dark:text-ink-dark/45">~/Applications</p>
+        </div>
+      </main>
+
+      <!-- Footer -->
+      <footer class="absolute inset-x-0 bottom-0 z-30 flex h-24 items-center justify-between px-7">
+        <!-- Idle / installing -->
+        <div id="footer-idle" class="flex w-full items-center justify-between group-data-[state=done]/win:hidden">
+          <div class="min-w-0 pr-4">
+            <p id="hint" aria-live="polite" class="truncate text-[13px] text-ink/55 group-data-[state=error]/win:text-[#b4532a] dark:text-ink-dark/55 dark:group-data-[state=error]/win:text-[#f0a07a]">
+              Drop an AppImage on this window, or choose one
+            </p>
+            <p id="notice" class="mt-1 hidden truncate text-[11.5px] text-ink/45 dark:text-ink-dark/45"></p>
+          </div>
+          <button
+            id="install-btn"
+            class="shrink-0 rounded-full bg-ink/[0.06] px-4 py-2 text-[12.5px] font-semibold text-ink/70 ring-1 ring-ink/5 transition hover:bg-ink/10 hover:text-ink disabled:pointer-events-none disabled:opacity-40 dark:bg-white/[0.07] dark:text-ink-dark/70 dark:ring-white/5 dark:hover:bg-white/[0.12] dark:hover:text-ink-dark"
+          >
+            Choose file…
+          </button>
+        </div>
+
+        <!-- Done -->
+        <div id="footer-done" class="hidden w-full items-center justify-between group-data-[state=done]/win:flex">
+          <div>
+            <p id="done-title" class="text-[13.5px] font-semibold">Installed</p>
+            <p id="done-sub" class="text-[12px] text-ink/50 dark:text-ink-dark/50">You'll find it in your app menu.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button
+              id="done-btn"
+              class="rounded-full px-4 py-2 text-[12.5px] font-semibold text-ink/60 transition hover:bg-ink/[0.06] hover:text-ink dark:text-ink-dark/60 dark:hover:bg-white/[0.07] dark:hover:text-ink-dark"
+            >
+              Done
+            </button>
+            <button
+              id="open-btn"
+              class="rounded-full bg-accent px-4 py-2 text-[12.5px] font-semibold text-white transition hover:bg-[#5d4bf0] disabled:opacity-50"
+            >
+              Open
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
