@@ -2,6 +2,7 @@ package main
 
 import (
 	"embed"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -99,6 +100,9 @@ func main() {
 		info, err := appimage.Open(args[1])
 		if err != nil {
 			fail(err)
+		}
+		if blocking, _ := appimage.CheckArch(info.Arch, appimage.HostArch()); blocking != "" {
+			fail(errors.New(blocking))
 		}
 		rec, err := inst.Install(info, nil)
 		if err != nil {

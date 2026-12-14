@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
@@ -34,6 +35,7 @@ type View struct {
 	InstalledVersion string `json:"installedVersion"`
 	IsInstalledCopy  bool   `json:"isInstalledCopy"` // the opened file is the installed one
 	FUSEMissing      string `json:"fuseMissing"`     // "", "FUSE" or "libfuse2"
+	ArchNote         string `json:"archNote"`        // e.g. 32-bit app on a 64-bit system
 }
 
 // Progress is sent to the window as the "progress" event.
@@ -123,6 +125,9 @@ func (a *App) open(p string) View {
 		}
 		return View{Error: msg, File: filepath.Base(p), AppsDir: install.TildePath(a.inst.P.Apps)}
 	}
+	if blocking, _ := appimage.CheckArch(info.Arch, appimage.HostArch()); blocking != "" {
+		return View{Error: blocking, File: filepath.Base(p), AppsDir: install.TildePath(a.inst.P.Apps)}
+	}
 	a.mu.Lock()
 	a.path, a.info, a.rec = p, info, nil
 	a.mu.Unlock()
@@ -144,6 +149,7 @@ func (a *App) view(info *appimage.Info) View {
 		AppsDir:     install.TildePath(a.inst.P.Apps),
 		FUSEMissing: system.FUSEMissing(info.StaticRuntime),
 	}
+	_, v.ArchNote = appimage.CheckArch(info.Arch, appimage.HostArch())
 	if len(info.Icon) > 0 {
 		mime := "image/png"
 		if info.IconExt == ".svg" {
@@ -202,7 +208,23 @@ func (a *App) Launch() error {
 	if rec == nil {
 		return errors.New("the app isn't installed yet")
 	}
-	return system.Launch(rec.AppImage)
+	err := system.Launch(rec.AppImage)
+	if errors.Is(err, syscall.ENOEXEC) {
+		return launchFormatError(rec.AppImage)
+	}
+	return err
+}
+
+// launchFormatError explains an "exec format error" in plain words.
+func launchFormatError(path string) error {
+	info, err := appimage.Open(path)
+	if err != nil {
+		return fmt.Errorf("the installed file %s is damaged or incomplete; install the AppImage again", filepath.Base(path))
+	}
+	if blocking, _ := appimage.CheckArch(info.Arch, appimage.HostArch()); blocking != "" {
+		return errors.New(blocking)
+	}
+	return fmt.Errorf("this computer can't run %s (exec format error); the file may be damaged, so try downloading it again", filepath.Base(path))
 }
 
 // Quit closes the installer.

@@ -63,3 +63,22 @@ func TestNotAppImage(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestForeignArchIsBlocked(t *testing.T) {
+	p := testutil.BuildAppImage(t, testutil.Fixture{FileName: "Arm-1.0-aarch64.AppImage"})
+	// Mark the runtime as an aarch64 ELF (e_machine = 0xB7), as an ARM AppImage would be.
+	b, _ := os.ReadFile(p)
+	b[0x12], b[0x13] = 0xB7, 0x00
+	os.WriteFile(p, b, 0o755)
+
+	info, err := appimage.Open(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Arch != "aarch64" {
+		t.Fatalf("Arch = %q", info.Arch)
+	}
+	if blocking, _ := appimage.CheckArch(info.Arch, "x86_64"); blocking == "" {
+		t.Error("aarch64 AppImage should be blocked on x86_64")
+	}
+}

@@ -214,6 +214,8 @@ function render(v) {
     setNotice("This app needs libfuse2 to run. On Ubuntu: sudo apt install libfuse2t64");
   } else if (v.fuseMissing) {
     setNotice("FUSE isn't installed, so this app may not start. Install the fuse3 package.");
+  } else if (v.archNote) {
+    setNotice(v.archNote);
   } else if (v.installed && !v.isInstalledCopy) {
     setNotice(v.installedVersion ? `Version ${v.installedVersion} is installed. Installing replaces it.` : "Already installed. Installing replaces it.");
   } else {
