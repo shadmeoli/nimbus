@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=AppImage Installer
+Comment=Install AppImages by dragging them into Applications
+Exec=appimage-installer %f
+Icon=appimage-installer
+Terminal=false
+Categories=System;Utility;PackageManager;
+MimeType=application/vnd.appimage;application/x-iso9660-appimage;
+StartupWMClass=appimage-installer
+Keywords=AppImage;install;package;

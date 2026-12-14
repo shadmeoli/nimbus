@@ -6,9 +6,10 @@
 
 BIN    := build/appimage-installer
 TAGS   := desktop,production,webkit2_41
-PREFIX ?= $(HOME)/.local
+PREFIX  ?= $(HOME)/.local
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 
-.PHONY: all frontend build dev test install uninstall clean
+.PHONY: all frontend build deb dev test install uninstall clean
 
 all: build
 
@@ -16,7 +17,11 @@ frontend:
 	cd frontend && npm install --no-audit --no-fund && npm run build
 
 build: frontend
-	go build -tags $(TAGS) -trimpath -ldflags "-s -w" -o $(BIN) .
+	go build -tags $(TAGS) -trimpath -ldflags "-s -w -X main.version=$(VERSION)" -o $(BIN) .
+
+# Debian package in dist/ (needs dpkg-deb).
+deb: build
+	packaging/build-deb.sh $(BIN) $(VERSION) dist
 
 # Browser preview of the UI with sample data (no Go needed).
 dev:
@@ -35,4 +40,4 @@ uninstall:
 	rm -f $(PREFIX)/bin/appimage-installer
 
 clean:
-	rm -rf build frontend/dist
+	rm -rf build dist frontend/dist
