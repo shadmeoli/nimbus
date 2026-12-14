@@ -40,7 +40,11 @@ nimbus --list              # list installed AppImages
 nimbus --uninstall ID      # remove one (ID from --list)
 nimbus --register          # open .AppImage files with the installer
 nimbus --unregister
+nimbus --update            # install the latest release (.deb installs only)
 ```
+
+`--update` needs a GitHub token while the repository is private: it uses
+`GH_TOKEN`/`GITHUB_TOKEN`, or the login of the GitHub CLI (`gh auth login`).
 
 ## What an install does
 

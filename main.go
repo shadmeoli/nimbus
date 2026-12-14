@@ -32,6 +32,7 @@ Usage:
   nimbus --uninstall ID    remove an installed AppImage
   nimbus --register        open .AppImage files with Nimbus
   nimbus --unregister      undo --register
+  nimbus --update          update Nimbus to the latest release
   nimbus --version         print the version
 `
 
@@ -50,6 +51,11 @@ func main() {
 		return
 	case args[0] == "-v" || args[0] == "--version":
 		fmt.Println("nimbus", version)
+		return
+	case args[0] == "--update":
+		if err := selfUpdate(); err != nil {
+			fail(err)
+		}
 		return
 	case args[0] == "--register":
 		exe, err := os.Executable()
