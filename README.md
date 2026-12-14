@@ -18,6 +18,18 @@ make test       # Go tests (need gcc + mksquashfs to build test AppImages)
 make dev        # browser preview of the UI with sample data
 ```
 
+## Install from a release
+
+Download the `.deb` from the [Releases](https://github.com/shadmeoli/AppImage-installer/releases) page, then:
+
+```sh
+sudo apt install ./appimage-installer_*_amd64.deb
+appimage-installer --register   # optional: open .AppImage files with it by default
+```
+
+Releases are built by GitHub Actions when a `v*` tag is pushed
+(`git tag v0.1.0 && git push origin v0.1.0`). `make deb` builds the same package locally.
+
 ## Use
 
 ```sh
