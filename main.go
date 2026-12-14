@@ -19,6 +19,9 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
+// version is set at build time with -ldflags "-X main.version=…".
+var version = "dev"
+
 const usage = `AppImage Installer: install AppImages by dragging them into Applications.
 
 Usage:
@@ -28,6 +31,7 @@ Usage:
   appimage-installer --uninstall ID    remove an installed AppImage
   appimage-installer --register        open .AppImage files with this installer
   appimage-installer --unregister      undo --register
+  appimage-installer --version         print the version
 `
 
 func main() {
@@ -42,6 +46,9 @@ func main() {
 	case len(args) == 0:
 	case args[0] == "-h" || args[0] == "--help":
 		fmt.Print(usage)
+		return
+	case args[0] == "-v" || args[0] == "--version":
+		fmt.Println("appimage-installer", version)
 		return
 	case args[0] == "--register":
 		exe, err := os.Executable()
