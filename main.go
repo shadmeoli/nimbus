@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"embed"
 	"fmt"
 	"os"
@@ -110,6 +111,7 @@ func main() {
 		os.Exit(2)
 	}
 
+	preferNativeWayland()
 	app := NewApp(file, inst)
 	err = wails.Run(&options.App{
 		Title:            "AppImage Installer",
@@ -120,6 +122,7 @@ func main() {
 		BackgroundColour: &options.RGBA{R: 0, G: 0, B: 0, A: 0},
 		AssetServer:      &assetserver.Options{Assets: assets},
 		OnStartup:        app.startup,
+		OnDomReady:       func(context.Context) { hideSystemTitleBar() },
 		Bind:             []interface{}{app},
 		DragAndDrop: &options.DragAndDrop{
 			EnableFileDrop:     true,
