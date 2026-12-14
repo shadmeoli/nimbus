@@ -18,9 +18,15 @@ make test       # Go tests (need gcc + mksquashfs to build test AppImages)
 make dev        # browser preview of the UI with sample data
 ```
 
-## Install from a release
+## Install
 
-Download the `.deb` from the [Releases](https://github.com/shadmeoli/nimbus/releases) page, then:
+One command (Debian/Ubuntu; also updates an existing install):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/shadmeoli/nimbus/master/install.sh | sh
+```
+
+Or download the `.deb` from the [Releases](https://github.com/shadmeoli/nimbus/releases) page, then:
 
 ```sh
 sudo apt install ./nimbus_*_amd64.deb
@@ -43,8 +49,8 @@ nimbus --unregister
 nimbus --update            # install the latest release (.deb installs only)
 ```
 
-`--update` needs a GitHub token while the repository is private: it uses
-`GH_TOKEN`/`GITHUB_TOKEN`, or the login of the GitHub CLI (`gh auth login`).
+`--update` uses `GH_TOKEN`/`GITHUB_TOKEN` or the GitHub CLI login when
+available, and works without a token now that the repository is public.
 
 ## What an install does
 
