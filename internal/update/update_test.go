@@ -80,6 +80,17 @@ func TestLatestAndDownload(t *testing.T) {
 		t.Errorf("downloaded %q", b)
 	}
 
+	// With several candidate tokens, a bad one is skipped and the good one kept.
+	c2 := &Client{BaseURL: srv.URL, HTTP: srv.Client(), Sources: []TokenSource{{"GH_TOKEN", "wrong"}, {"gh login", "tok"}}}
+	if rel, err := c2.Latest(context.Background()); err != nil || rel.Tag != "v9.9.9" || c2.Token != "tok" {
+		t.Fatalf("fallback: %v %v token=%q", rel, err, c2.Token)
+	}
+	// None works: the error lists what was tried.
+	c3 := &Client{BaseURL: srv.URL, HTTP: srv.Client(), Sources: []TokenSource{{"GH_TOKEN", "wrong"}}}
+	if _, err := c3.Latest(context.Background()); err == nil || !strings.Contains(err.Error(), "GH_TOKEN: not found; no token: not found") {
+		t.Errorf("all-fail error = %v", err)
+	}
+
 	// Without a token a private repo looks like 404: the error should say so.
 	c.Token = ""
 	if _, err := c.Latest(context.Background()); err == nil || !strings.Contains(err.Error(), "private") {

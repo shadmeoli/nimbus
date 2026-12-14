@@ -38,28 +38,69 @@ type Asset struct {
 // Client talks to the GitHub API.
 type Client struct {
 	BaseURL string // default https://api.github.com
-	Token   string
+	Token   string // token in use; set by Latest from Sources when they are given
+	Sources []TokenSource
 	HTTP    *http.Client
 }
 
-// NewClient returns a client authenticated with GH_TOKEN, GITHUB_TOKEN or the
-// token from a logged-in GitHub CLI, if any (needed while the repo is private).
+// TokenSource is a candidate token and where it came from.
+type TokenSource struct{ Name, Token string }
+
+// NewClient returns a client that tries, in order, GH_TOKEN, GITHUB_TOKEN, the
+// GitHub CLI login and no token, using the first that can see the releases
+// (a token is needed while the repo is private).
 func NewClient() *Client {
-	return &Client{BaseURL: "https://api.github.com", Token: findToken(), HTTP: &http.Client{Timeout: 10 * time.Minute}}
+	return &Client{BaseURL: "https://api.github.com", Sources: tokenSources(), HTTP: &http.Client{Timeout: 10 * time.Minute}}
 }
 
-func findToken() string {
-	for _, k := range []string{"GH_TOKEN", "GITHUB_TOKEN"} {
-		if t := strings.TrimSpace(os.Getenv(k)); t != "" {
-			return t
+func tokenSources() []TokenSource {
+	var out []TokenSource
+	seen := map[string]bool{}
+	add := func(name, tok string) {
+		if tok = strings.TrimSpace(tok); tok != "" && !seen[tok] {
+			seen[tok] = true
+			out = append(out, TokenSource{name, tok})
 		}
 	}
+	add("GH_TOKEN", os.Getenv("GH_TOKEN"))
+	add("GITHUB_TOKEN", os.Getenv("GITHUB_TOKEN"))
 	if gh, err := exec.LookPath("gh"); err == nil {
-		if out, err := exec.Command(gh, "auth", "token", "--hostname", "github.com").Output(); err == nil {
-			return strings.TrimSpace(string(out))
+		if b, err := exec.Command(gh, "auth", "token", "--hostname", "github.com").Output(); err == nil {
+			add("gh login", string(b))
 		}
 	}
-	return ""
+	return out
+}
+
+// statusError is a non-200 answer from GitHub.
+type statusError struct {
+	code      int
+	status    string
+	anonymous bool
+}
+
+func (e *statusError) Error() string {
+	switch {
+	case e.code == http.StatusNotFound && e.anonymous:
+		return "no release found; the repository may be private: set GH_TOKEN or log in with `gh auth login`"
+	case e.code == http.StatusNotFound:
+		return "no published release found"
+	case e.code == http.StatusUnauthorized:
+		return "GitHub rejected the token (401)"
+	default:
+		return "GitHub returned " + e.status
+	}
+}
+
+func (e *statusError) short() string {
+	switch e.code {
+	case http.StatusNotFound:
+		return "not found"
+	case http.StatusUnauthorized:
+		return "token rejected"
+	default:
+		return e.status
+	}
 }
 
 func (c *Client) get(ctx context.Context, url, accept string) (*http.Response, error) {
@@ -79,22 +120,35 @@ func (c *Client) get(ctx context.Context, url, accept string) (*http.Response, e
 	}
 	if resp.StatusCode != http.StatusOK {
 		resp.Body.Close()
-		switch {
-		case resp.StatusCode == http.StatusNotFound && c.Token == "":
-			return nil, errors.New("no release found; the repository may be private: set GH_TOKEN or log in with `gh auth login`")
-		case resp.StatusCode == http.StatusNotFound:
-			return nil, errors.New("no published release found")
-		case resp.StatusCode == http.StatusUnauthorized:
-			return nil, errors.New("GitHub rejected the token (401)")
-		default:
-			return nil, fmt.Errorf("GitHub returned %s", resp.Status)
-		}
+		return nil, &statusError{code: resp.StatusCode, status: resp.Status, anonymous: c.Token == ""}
 	}
 	return resp, nil
 }
 
-// Latest returns the newest published release.
+// Latest returns the newest published release. With Sources set it tries each
+// token (then none) and keeps the first that works for later downloads.
 func (c *Client) Latest(ctx context.Context) (*Release, error) {
+	if len(c.Sources) == 0 {
+		return c.latest(ctx)
+	}
+	cands := append(append([]TokenSource{}, c.Sources...), TokenSource{"no token", ""})
+	var tried []string
+	for _, s := range cands {
+		c.Token = s.Token
+		r, err := c.latest(ctx)
+		if err == nil {
+			return r, nil
+		}
+		var se *statusError
+		if !errors.As(err, &se) || (se.code != http.StatusNotFound && se.code != http.StatusUnauthorized && se.code != http.StatusForbidden) {
+			return nil, err
+		}
+		tried = append(tried, s.Name+": "+se.short())
+	}
+	return nil, fmt.Errorf("can't see the releases of %s (tried %s). The repository is private, so use a token from an account with access: run `gh auth login`, or set GH_TOKEN", Repo, strings.Join(tried, "; "))
+}
+
+func (c *Client) latest(ctx context.Context) (*Release, error) {
 	resp, err := c.get(ctx, c.BaseURL+"/repos/"+Repo+"/releases/latest", "application/vnd.github+json")
 	if err != nil {
 		return nil, err
