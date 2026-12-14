@@ -23,7 +23,7 @@ import (
 
 	"github.com/CalebQ42/squashfs"
 
-	"github.com/shadmeoli/appimage-installer/internal/desktop"
+	"github.com/shadmeoli/nimbus/internal/desktop"
 )
 
 var (

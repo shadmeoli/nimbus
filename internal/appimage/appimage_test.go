@@ -4,8 +4,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/shadmeoli/appimage-installer/internal/appimage"
-	"github.com/shadmeoli/appimage-installer/internal/testutil"
+	"github.com/shadmeoli/nimbus/internal/appimage"
+	"github.com/shadmeoli/nimbus/internal/testutil"
 )
 
 func TestOpen(t *testing.T) {

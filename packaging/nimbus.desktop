@@ -1,11 +1,12 @@
 [Desktop Entry]
 Type=Application
-Name=AppImage Installer
+Name=Nimbus
+GenericName=AppImage Installer
 Comment=Install AppImages by dragging them into Applications
-Exec=appimage-installer %f
-Icon=appimage-installer
+Exec=nimbus %f
+Icon=nimbus
 Terminal=false
 Categories=System;Utility;PackageManager;
 MimeType=application/vnd.appimage;application/x-iso9660-appimage;
-StartupWMClass=appimage-installer
+StartupWMClass=nimbus
 Keywords=AppImage;install;package;

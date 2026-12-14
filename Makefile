@@ -4,7 +4,7 @@
 #   Fedora:        sudo dnf install gtk3-devel webkit2gtk4.1-devel
 #   Arch:          sudo pacman -S gtk3 webkit2gtk-4.1
 
-BIN    := build/appimage-installer
+BIN    := build/nimbus
 TAGS   := desktop,production,webkit2_41
 PREFIX  ?= $(HOME)/.local
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
@@ -32,12 +32,12 @@ test:
 
 # Installs to ~/.local/bin and makes it the default app for .AppImage files.
 install: build
-	install -Dm755 $(BIN) $(PREFIX)/bin/appimage-installer
-	$(PREFIX)/bin/appimage-installer --register
+	install -Dm755 $(BIN) $(PREFIX)/bin/nimbus
+	$(PREFIX)/bin/nimbus --register
 
 uninstall:
-	-$(PREFIX)/bin/appimage-installer --unregister
-	rm -f $(PREFIX)/bin/appimage-installer
+	-$(PREFIX)/bin/nimbus --unregister
+	rm -f $(PREFIX)/bin/nimbus
 
 clean:
 	rm -rf build dist frontend/dist

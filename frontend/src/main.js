@@ -26,12 +26,12 @@ const HINT_EMPTY = "Drop an AppImage on this window, or choose one";
 
 const MOCK_VIEW = {
   ready: true,
-  name: "Nimbus",
+  name: "Stratus",
   version: "2.4.1",
   size: "118 MB",
   arch: "x86_64",
   icon: "/sample-app.svg",
-  file: "Nimbus-2.4.1-x86_64.AppImage",
+  file: "Stratus-2.4.1-x86_64.AppImage",
   appsDir: "~/Applications",
   installed: false,
   installedVersion: "",
@@ -181,8 +181,8 @@ function render(v) {
 
   if (!v.ready) {
     setState(v.error ? "error" : "empty");
-    $("title-text").textContent = "AppImage Installer";
-    $("title-icon").src = FALLBACK_ICON;
+    $("title-text").textContent = "Nimbus";
+    $("title-icon").src = "/nimbus.svg";
     $("app-name").textContent = v.error ? v.file || "Not an AppImage" : "No AppImage";
     $("app-meta").innerHTML = "&nbsp;";
     setHint(esc(v.error || HINT_EMPTY), { error: Boolean(v.error) });
@@ -195,7 +195,7 @@ function render(v) {
   setState("idle");
   const iconSrc = v.icon || FALLBACK_ICON;
   for (const id of ["app-img", "installed-icon", "title-icon"]) $(id).src = iconSrc;
-  $("title-text").textContent = `${v.name} Installer`;
+  $("title-text").textContent = `Install ${v.name}`;
   $("app-name").textContent = v.name;
   $("app-name").title = v.file;
   $("app-meta").textContent = [v.version, v.size].filter(Boolean).join(" · ");

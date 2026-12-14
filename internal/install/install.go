@@ -14,19 +14,19 @@ import (
 	"strings"
 	"time"
 
-	"github.com/shadmeoli/appimage-installer/internal/appimage"
-	"github.com/shadmeoli/appimage-installer/internal/desktop"
+	"github.com/shadmeoli/nimbus/internal/appimage"
+	"github.com/shadmeoli/nimbus/internal/desktop"
 )
 
 // Prefix marks files this tool owns.
-const Prefix = "appimage-installer-"
+const Prefix = "nimbus-"
 
 // Paths are the directories the installer writes to.
 type Paths struct {
 	Apps     string // ~/Applications
 	Desktop  string // ~/.local/share/applications
-	State    string // ~/.local/share/appimage-installer
-	IconsDir string // ~/.local/share/appimage-installer/icons
+	State    string // ~/.local/share/nimbus
+	IconsDir string // ~/.local/share/nimbus/icons
 }
 
 // DefaultPaths follows the XDG base directory spec.
@@ -39,7 +39,11 @@ func DefaultPaths() (Paths, error) {
 	if data == "" || !filepath.IsAbs(data) {
 		data = filepath.Join(home, ".local", "share")
 	}
-	state := filepath.Join(data, "appimage-installer")
+	state := filepath.Join(data, "nimbus")
+	// Carry over records from before the app was renamed to Nimbus.
+	if old := filepath.Join(data, "appimage-installer"); exists(old) && !exists(state) {
+		_ = os.Rename(old, state)
+	}
 	return Paths{
 		Apps:     filepath.Join(home, "Applications"),
 		Desktop:  filepath.Join(data, "applications"),
@@ -271,7 +275,7 @@ func desktopEntry(info *appimage.Info, rec *Record) []byte {
 		d.Set(main, "Type", "Application")
 	}
 	d.Delete(main, "DBusActivatable") // would point at a service the AppImage doesn't install
-	d.Set(main, "X-AppImage-Installer-ID", rec.ID)
+	d.Set(main, "X-Nimbus-ID", rec.ID)
 	if info.Version != "" {
 		d.Set(main, "X-AppImage-Version", info.Version)
 	}
@@ -396,3 +400,8 @@ func tildePath(p string) string {
 
 // TildePath is exported for the UI.
 func TildePath(p string) string { return tildePath(p) }
+
+func exists(p string) bool {
+	_, err := os.Stat(p)
+	return err == nil
+}

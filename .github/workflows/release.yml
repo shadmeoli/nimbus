@@ -48,7 +48,7 @@ jobs:
           dpkg-deb --info dist/*.deb
           dpkg-deb --contents dist/*.deb
           dpkg-deb -x dist/*.deb pkgroot
-          pkgroot/usr/bin/appimage-installer --version
+          pkgroot/usr/bin/nimbus --version
 
       - name: Create GitHub release
         env:

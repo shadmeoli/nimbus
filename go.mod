@@ -1,4 +1,4 @@
-module github.com/shadmeoli/appimage-installer
+module github.com/shadmeoli/nimbus
 
 go 1.27.3
 

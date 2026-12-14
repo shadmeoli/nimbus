@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/shadmeoli/appimage-installer/internal/appimage"
-	"github.com/shadmeoli/appimage-installer/internal/install"
-	"github.com/shadmeoli/appimage-installer/internal/testutil"
+	"github.com/shadmeoli/nimbus/internal/appimage"
+	"github.com/shadmeoli/nimbus/internal/install"
+	"github.com/shadmeoli/nimbus/internal/testutil"
 )
 
 func newInstaller(t *testing.T) *install.Installer {
@@ -16,8 +16,8 @@ func newInstaller(t *testing.T) *install.Installer {
 	return &install.Installer{P: install.Paths{
 		Apps:     filepath.Join(root, "Applications"),
 		Desktop:  filepath.Join(root, "share", "applications"),
-		State:    filepath.Join(root, "share", "appimage-installer"),
-		IconsDir: filepath.Join(root, "share", "appimage-installer", "icons"),
+		State:    filepath.Join(root, "share", "nimbus"),
+		IconsDir: filepath.Join(root, "share", "nimbus", "icons"),
 	}}
 }
 
@@ -74,7 +74,7 @@ func TestInstallAndUninstall(t *testing.T) {
 		`Exec="` + wantApp + `" --new-window`,
 		"TryExec=" + wantApp,
 		"Icon=" + rec.Icon,
-		"X-AppImage-Installer-ID=my-app",
+		"X-Nimbus-ID=my-app",
 		"[Desktop Action new]",
 	} {
 		if !strings.Contains(got, want) {

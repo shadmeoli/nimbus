@@ -12,9 +12,9 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	"github.com/wailsapp/wails/v2/pkg/options/linux"
 
-	"github.com/shadmeoli/appimage-installer/internal/appimage"
-	"github.com/shadmeoli/appimage-installer/internal/install"
-	"github.com/shadmeoli/appimage-installer/internal/system"
+	"github.com/shadmeoli/nimbus/internal/appimage"
+	"github.com/shadmeoli/nimbus/internal/install"
+	"github.com/shadmeoli/nimbus/internal/system"
 )
 
 //go:embed all:frontend/dist
@@ -23,16 +23,16 @@ var assets embed.FS
 // version is set at build time with -ldflags "-X main.version=…".
 var version = "dev"
 
-const usage = `AppImage Installer: install AppImages by dragging them into Applications.
+const usage = `Nimbus: install AppImages by dragging them into Applications.
 
 Usage:
-  appimage-installer [FILE.AppImage]   open the installer window
-  appimage-installer --install FILE    install without a window
-  appimage-installer --list            list installed AppImages
-  appimage-installer --uninstall ID    remove an installed AppImage
-  appimage-installer --register        open .AppImage files with this installer
-  appimage-installer --unregister      undo --register
-  appimage-installer --version         print the version
+  nimbus [FILE.AppImage]   open the installer window
+  nimbus --install FILE    install without a window
+  nimbus --list            list installed AppImages
+  nimbus --uninstall ID    remove an installed AppImage
+  nimbus --register        open .AppImage files with Nimbus
+  nimbus --unregister      undo --register
+  nimbus --version         print the version
 `
 
 func main() {
@@ -49,7 +49,7 @@ func main() {
 		fmt.Print(usage)
 		return
 	case args[0] == "-v" || args[0] == "--version":
-		fmt.Println("appimage-installer", version)
+		fmt.Println("nimbus", version)
 		return
 	case args[0] == "--register":
 		exe, err := os.Executable()
@@ -61,7 +61,7 @@ func main() {
 		if err != nil {
 			fail(fmt.Errorf("registering: %w", err))
 		}
-		fmt.Printf("Registered %s\nAppImage files will now open with the installer.\n", p)
+		fmt.Printf("Registered %s\nAppImage files will now open with Nimbus.\n", p)
 		return
 	case args[0] == "--unregister":
 		if err := system.Unregister(inst.P.Desktop); err != nil {
@@ -114,7 +114,7 @@ func main() {
 	preferNativeWayland()
 	app := NewApp(file, inst)
 	err = wails.Run(&options.App{
-		Title:            "AppImage Installer",
+		Title:            "Nimbus",
 		Width:            680,
 		Height:           460,
 		DisableResize:    true,
@@ -131,7 +131,7 @@ func main() {
 		Linux: &linux.Options{
 			WindowIsTranslucent: true,
 			WebviewGpuPolicy:    linux.WebviewGpuPolicyOnDemand,
-			ProgramName:         "appimage-installer",
+			ProgramName:         "nimbus",
 		},
 	})
 	if err != nil {
@@ -140,6 +140,6 @@ func main() {
 }
 
 func fail(err error) {
-	fmt.Fprintln(os.Stderr, "appimage-installer:", err)
+	fmt.Fprintln(os.Stderr, "nimbus:", err)
 	os.Exit(1)
 }

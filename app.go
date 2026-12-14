@@ -12,9 +12,9 @@ import (
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 
-	"github.com/shadmeoli/appimage-installer/internal/appimage"
-	"github.com/shadmeoli/appimage-installer/internal/install"
-	"github.com/shadmeoli/appimage-installer/internal/system"
+	"github.com/shadmeoli/nimbus/internal/appimage"
+	"github.com/shadmeoli/nimbus/internal/install"
+	"github.com/shadmeoli/nimbus/internal/system"
 )
 
 // View is everything the window needs to render.
@@ -127,7 +127,7 @@ func (a *App) open(p string) View {
 	a.path, a.info, a.rec = p, info, nil
 	a.mu.Unlock()
 	if a.ctx != nil {
-		runtime.WindowSetTitle(a.ctx, info.Name+" Installer")
+		runtime.WindowSetTitle(a.ctx, "Install "+info.Name)
 	}
 	return a.view(info)
 }

@@ -1,5 +1,5 @@
 {
-  "name": "appimage-installer-frontend",
+  "name": "nimbus-frontend",
   "private": true,
   "version": "0.1.0",
   "type": "module",

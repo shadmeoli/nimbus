@@ -7,7 +7,7 @@ bin=$1
 ver=${2#v}
 out=${3:-dist}
 here=$(cd "$(dirname "$0")" && pwd)
-pkg=appimage-installer
+pkg=nimbus
 
 # Debian versions must start with a digit; turn git-describe output like
 # 0.1.0-3-gabc123 into 0.1.0+3+gabc123.
@@ -34,13 +34,16 @@ Maintainer: shadmeoli <shadcodes@gmail.com>
 Installed-Size: $size
 Depends: libc6, libgtk-3-0t64 | libgtk-3-0, libwebkit2gtk-4.1-0
 Recommends: fuse3, libfuse2t64 | libfuse2
+Conflicts: appimage-installer
+Replaces: appimage-installer
+Provides: appimage-installer
 Section: utils
 Priority: optional
-Homepage: https://github.com/shadmeoli/AppImage-installer
-Description: Mac-style drag-to-install window for AppImages
+Homepage: https://github.com/shadmeoli/nimbus
+Description: Nimbus, a Mac-style drag-to-install window for AppImages
  Open an AppImage, drag its icon into Applications, and it is copied to
  ~/Applications and added to the app menu with its icon. Run
- "appimage-installer --register" to make it the default app for
+ "nimbus --register" to make it the default app for
  .AppImage files.
 CONTROL
 
