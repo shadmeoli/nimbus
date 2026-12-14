@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"embed"
 	"fmt"
 	"os"
@@ -117,27 +116,23 @@ func main() {
 		os.Exit(2)
 	}
 
-	preferNativeWayland()
 	app := NewApp(file, inst)
 	err = wails.Run(&options.App{
 		Title:            "Nimbus",
 		Width:            680,
-		Height:           460,
+		Height:           412,
 		DisableResize:    true,
-		Frameless:        true,
-		BackgroundColour: &options.RGBA{R: 0, G: 0, B: 0, A: 0},
+		BackgroundColour: &options.RGBA{R: 246, G: 242, B: 236, A: 255},
 		AssetServer:      &assetserver.Options{Assets: assets},
 		OnStartup:        app.startup,
-		OnDomReady:       func(context.Context) { hideSystemTitleBar() },
 		Bind:             []interface{}{app},
 		DragAndDrop: &options.DragAndDrop{
 			EnableFileDrop:     true,
 			DisableWebViewDrop: true,
 		},
 		Linux: &linux.Options{
-			WindowIsTranslucent: true,
-			WebviewGpuPolicy:    linux.WebviewGpuPolicyOnDemand,
-			ProgramName:         "nimbus",
+			WebviewGpuPolicy: linux.WebviewGpuPolicyOnDemand,
+			ProgramName:      "nimbus",
 		},
 	})
 	if err != nil {

@@ -95,7 +95,7 @@
   }
 }
 
-/* Inside the real app the page *is* the window: no desktop backdrop. */
+/* Inside the real app the page *is* the window content: no backdrop or frame. */
 html.app,
 html.app body {
   background: transparent;
@@ -103,6 +103,8 @@ html.app body {
 html.app #window {
   width: 100vw;
   height: 100vh;
+  border-radius: 0;
+  box-shadow: none; /* the system title bar frames the window */
 }
 
 @media (prefers-reduced-motion: reduce) {

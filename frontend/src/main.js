@@ -131,7 +131,7 @@ function gatherCursors(radius = 120) {
     const a = GATHER_ANGLES[i % GATHER_ANGLES.length] * (Math.PI / 180);
     const x = t.x + Math.cos(a) * radius * 1.1;
     const y = t.y + Math.sin(a) * radius * 0.85;
-    moveCursor(c, Math.min(Math.max(x, 16), w.width - 84), Math.min(Math.max(y, 56), w.height - 110));
+    moveCursor(c, Math.min(Math.max(x, 16), w.width - 84), Math.min(Math.max(y, 16), w.height - 110));
   });
 }
 
@@ -181,8 +181,6 @@ function render(v) {
 
   if (!v.ready) {
     setState(v.error ? "error" : "empty");
-    $("title-text").textContent = "Nimbus";
-    $("title-icon").src = "/nimbus.svg";
     $("app-name").textContent = v.error ? v.file || "Not an AppImage" : "No AppImage";
     $("app-meta").innerHTML = "&nbsp;";
     setHint(esc(v.error || HINT_EMPTY), { error: Boolean(v.error) });
@@ -194,8 +192,8 @@ function render(v) {
 
   setState("idle");
   const iconSrc = v.icon || FALLBACK_ICON;
-  for (const id of ["app-img", "installed-icon", "title-icon"]) $(id).src = iconSrc;
-  $("title-text").textContent = `Install ${v.name}`;
+  for (const id of ["app-img", "installed-icon"]) $(id).src = iconSrc;
+  document.title = `Install ${v.name}`;
   $("app-name").textContent = v.name;
   $("app-name").title = v.file;
   $("app-meta").textContent = [v.version, v.size].filter(Boolean).join(" · ");
@@ -413,8 +411,6 @@ $("open-btn").addEventListener("click", async (e) => {
   }
 });
 
-$("win-close").addEventListener("click", () => isApp && backend.Quit());
-$("win-min").addEventListener("click", () => isApp && backend.Minimise());
 
 addEventListener("keydown", (e) => {
   if (e.key === "Escape" && isApp && state !== "installing") backend.Quit();

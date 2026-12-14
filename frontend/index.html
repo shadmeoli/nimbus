@@ -24,40 +24,13 @@
     <div
       id="window"
       data-state="empty"
-      class="window-surface grain group/win relative h-[460px] w-[680px] overflow-hidden rounded-[22px] text-ink ring-1 ring-black/10 dark:text-ink-dark dark:ring-white/10"
+      class="window-surface grain group/win relative flex h-[412px] w-[680px] flex-col overflow-hidden rounded-[22px] text-ink ring-1 ring-black/10 dark:text-ink-dark dark:ring-white/10"
     >
-      <!-- Title bar -->
-      <header
-        class="relative z-30 flex h-12 items-center justify-between px-4"
-        style="--wails-draggable: drag"
-      >
-        <div class="flex items-center gap-2.5">
-          <img id="title-icon" src="/nimbus.svg" alt="" class="size-[18px] rounded-[5px]" />
-          <span id="title-text" class="text-[13px] font-semibold tracking-tight text-ink/75 dark:text-ink-dark/75">Nimbus</span>
-        </div>
-        <div class="flex items-center gap-1.5" style="--wails-draggable: no-drag">
-          <button
-            id="win-min"
-            aria-label="Minimize"
-            class="grid size-7 place-items-center rounded-full text-ink/45 transition hover:bg-ink/8 hover:text-ink/80 dark:text-ink-dark/45 dark:hover:bg-white/10 dark:hover:text-ink-dark/80"
-          >
-            <svg viewBox="0 0 16 16" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 8h8" /></svg>
-          </button>
-          <button
-            id="win-close"
-            aria-label="Close"
-            class="grid size-7 place-items-center rounded-full text-ink/45 transition hover:bg-[#ff5f57]/15 hover:text-[#e0443e] dark:text-ink-dark/45"
-          >
-            <svg viewBox="0 0 16 16" class="size-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" /></svg>
-          </button>
-        </div>
-      </header>
-
       <!-- Floating cursor companions (rendered by main.js) -->
       <div id="cursors" class="pointer-events-none absolute inset-0 z-20" aria-hidden="true"></div>
 
       <!-- Stage -->
-      <main class="relative z-10 flex h-[316px] items-center justify-center gap-10 px-10">
+      <main class="relative z-10 flex flex-1 items-center justify-center gap-10 px-10 pt-2">
         <!-- App -->
         <div class="flex w-40 flex-col items-center">
           <!-- Empty state: nothing loaded yet -->
@@ -144,7 +117,7 @@
       </main>
 
       <!-- Footer -->
-      <footer class="absolute inset-x-0 bottom-0 z-30 flex h-24 items-center justify-between px-7">
+      <footer class="relative z-30 flex h-24 shrink-0 items-center justify-between px-7">
         <!-- Idle / installing -->
         <div id="footer-idle" class="flex w-full items-center justify-between group-data-[state=done]/win:hidden">
           <div class="min-w-0 pr-4">

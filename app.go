@@ -208,9 +208,6 @@ func (a *App) Launch() error {
 // Quit closes the installer.
 func (a *App) Quit() { runtime.Quit(a.ctx) }
 
-// Minimise minimises the window.
-func (a *App) Minimise() { runtime.WindowMinimise(a.ctx) }
-
 func humanSize(n int64) string {
 	const unit = 1000
 	if n < unit {
