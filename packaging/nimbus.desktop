@@ -2,11 +2,11 @@
 Type=Application
 Name=Nimbus
 GenericName=AppImage Installer
-Comment=Install AppImages by dragging them into Applications
+Comment=Install AppImages and app archives by dragging them into Applications
 Exec=nimbus %f
 Icon=nimbus
 Terminal=false
 Categories=System;Utility;PackageManager;
 MimeType=application/vnd.appimage;application/x-iso9660-appimage;
 StartupWMClass=nimbus
-Keywords=AppImage;install;package;
+Keywords=AppImage;install;package;tar;archive;

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -13,6 +14,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/linux"
 
 	"github.com/shadmeoli/nimbus/internal/appimage"
+	"github.com/shadmeoli/nimbus/internal/archive"
 	"github.com/shadmeoli/nimbus/internal/install"
 	"github.com/shadmeoli/nimbus/internal/system"
 )
@@ -23,13 +25,17 @@ var assets embed.FS
 // version is set at build time with -ldflags "-X main.version=…".
 var version = "dev"
 
-const usage = `Nimbus: install AppImages by dragging them into Applications.
+const usage = `Nimbus: install apps by dragging them into Applications.
+FILE is an AppImage or an app archive (.tar.gz, .tar.xz, .tar.bz2, .tar.zst,
+.tar or .zip).
 
 Usage:
-  nimbus [FILE.AppImage]   open the installer window
-  nimbus --install FILE    install without a window
-  nimbus --list            list installed AppImages
-  nimbus --uninstall ID    remove an installed AppImage
+  nimbus [FILE]            open the installer window
+  nimbus --install FILE [--program PATH]
+                           install without a window; PATH picks the program
+                           that starts an archived app, relative to its folder
+  nimbus --list            list installed apps
+  nimbus --uninstall ID    remove an installed app
   nimbus --register        open .AppImage files with Nimbus
   nimbus --unregister      undo --register
   nimbus --update          update Nimbus to the latest release
@@ -81,7 +87,7 @@ func main() {
 			fail(err)
 		}
 		if len(recs) == 0 {
-			fmt.Println("No AppImages installed.")
+			fmt.Println("No apps installed.")
 		}
 		for _, r := range recs {
 			fmt.Printf("%-32s %-24s %-10s %s\n", r.ID, r.Name, r.Version, r.AppImage)
@@ -96,10 +102,20 @@ func main() {
 			fail(err)
 		}
 		return
-	case args[0] == "--install" && len(args) == 2:
-		info, err := appimage.Open(args[1])
+	case args[0] == "--install" && (len(args) == 2 || len(args) == 4 && args[2] == "--program"):
+		info, err := openFile(args[1])
 		if err != nil {
 			fail(err)
+		}
+		if len(args) == 4 {
+			if info.Kind != appimage.KindArchive {
+				fail(errors.New("--program only applies to app archives"))
+			}
+			if !archive.SetProgram(info, args[3]) {
+				fail(fmt.Errorf("%s isn't one of the programs found:\n  %s", args[3], programList(info)))
+			}
+		} else if info.Ambiguous {
+			fail(fmt.Errorf("couldn't tell which program starts %s; choose one with --program:\n  %s", info.Name, programList(info)))
 		}
 		if blocking, _ := appimage.CheckArch(info.Arch, appimage.HostArch()); blocking != "" {
 			fail(errors.New(blocking))
@@ -108,9 +124,15 @@ func main() {
 		if err != nil {
 			fail(err)
 		}
-		fmt.Printf("Installed %s %s to %s\n", rec.Name, rec.Version, rec.AppImage)
-		if m := system.FUSEMissing(info.StaticRuntime); m != "" {
-			fmt.Printf("Note: %s is not installed, so the app may not start.\n", m)
+		where := rec.AppImage
+		if rec.Dir != "" {
+			where = rec.Dir
+		}
+		fmt.Printf("Installed %s %s to %s\n", rec.Name, rec.Version, where)
+		if info.Kind == appimage.KindAppImage {
+			if m := system.FUSEMissing(info.StaticRuntime); m != "" {
+				fmt.Printf("Note: %s is not installed, so the app may not start.\n", m)
+			}
 		}
 		return
 	case len(args) == 1 && args[0][0] != '-':
@@ -142,6 +164,14 @@ func main() {
 	if err != nil {
 		fail(err)
 	}
+}
+
+func programList(info *appimage.Info) string {
+	paths := make([]string, len(info.Programs))
+	for i, p := range info.Programs {
+		paths[i] = p.Path
+	}
+	return strings.Join(paths, "\n  ")
 }
 
 func fail(err error) {

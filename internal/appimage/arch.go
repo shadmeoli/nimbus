@@ -36,8 +36,8 @@ func archLabel(a string) string {
 	return a
 }
 
-// CheckArch compares an AppImage's architecture with the host's. blocking is
-// non-empty when the AppImage can't run here; note is non-empty when it can
+// CheckArch compares an app's architecture with the host's. blocking is
+// non-empty when the app can't run here; note is non-empty when it can
 // but needs something extra (32-bit apps on 64-bit systems).
 func CheckArch(app, host string) (blocking, note string) {
 	if app == "" || app == "unknown" || app == host {
@@ -46,6 +46,6 @@ func CheckArch(app, host string) (blocking, note string) {
 	if (host == "x86_64" && app == "i386") || (host == "aarch64" && app == "armhf") {
 		return "", "This is a 32-bit app, so it needs 32-bit system libraries to run."
 	}
-	return fmt.Sprintf("This AppImage is built for %s computers, but this one is %s. Download the %s version instead.",
+	return fmt.Sprintf("This app is built for %s computers, but this one is %s. Download the %s version instead.",
 		archLabel(app), archLabel(host), host), ""
 }

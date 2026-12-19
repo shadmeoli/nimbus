@@ -19,10 +19,12 @@ const hint = $("hint");
 const notice = $("notice");
 const installBtn = $("install-btn");
 const progressBar = $("progress-bar");
+const programRow = $("program-row");
+const programSelect = $("program-select");
 
 const RING = 163.4; // circumference of the progress ring (2πr, r = 26)
 const FALLBACK_ICON = "/app.svg";
-const HINT_EMPTY = "Drop an AppImage on this window, or choose one";
+const HINT_EMPTY = "Drop an AppImage or app archive on this window, or choose one";
 
 const MOCK_VIEW = {
   ready: true,
@@ -37,6 +39,17 @@ const MOCK_VIEW = {
   installedVersion: "",
   isInstalledCopy: false,
   fuseMissing: "",
+};
+
+// An archive where Nimbus can't tell which program starts the app.
+const MOCK_ARCHIVE_VIEW = {
+  ...MOCK_VIEW,
+  kind: "archive",
+  file: "stratus-2.4.1-linux-x64.tar.gz",
+  size: "96 MB",
+  program: "bin/stratus-launcher",
+  programs: ["bin/stratus-launcher", "run.sh", "bin/stratus-cli"],
+  ambiguous: true,
 };
 
 if (isApp) {
@@ -172,8 +185,31 @@ function setNotice(text) {
   notice.classList.toggle("hidden", !text);
 }
 
+function showPrograms(v) {
+  const show = Boolean(v.ready && v.ambiguous && v.programs?.length > 1);
+  programRow.classList.toggle("hidden", !show);
+  programRow.classList.toggle("flex", show);
+  if (!show) return;
+  programSelect.replaceChildren(
+    ...v.programs.map((p) => {
+      const o = document.createElement("option");
+      o.value = o.textContent = p;
+      o.selected = p === v.program;
+      return o;
+    }),
+  );
+  programSelect.title = v.program;
+}
+
+programSelect.addEventListener("change", async () => {
+  if (state !== "idle") return;
+  const p = programSelect.value;
+  render(isApp ? await backend.SetProgram(p) : { ...view, program: p });
+});
+
 function render(v) {
   view = v;
+  showPrograms(v);
   $("apps-dir").textContent = v.appsDir || "~/Applications";
   progressBar.style.strokeDashoffset = String(RING);
   icon.dataset.lifted = "false";
@@ -181,7 +217,7 @@ function render(v) {
 
   if (!v.ready) {
     setState(v.error ? "error" : "empty");
-    $("app-name").textContent = v.error ? v.file || "Not an AppImage" : "No AppImage";
+    $("app-name").textContent = v.error ? v.file || "Unsupported file" : "No app";
     $("app-meta").innerHTML = "&nbsp;";
     setHint(esc(v.error || HINT_EMPTY), { error: Boolean(v.error) });
     setNotice(v.error ? "Choose a different file, or drop one on this window." : "");
@@ -205,6 +241,9 @@ function render(v) {
   if (v.isInstalledCopy) {
     setHint(`<span class="font-semibold text-ink/80 dark:text-ink-dark/80">${esc(v.name)}</span> is already installed`);
     installBtn.textContent = "Repair menu entry";
+  } else if (v.ambiguous) {
+    setHint(`Check which program starts <span class="font-semibold text-ink/80 dark:text-ink-dark/80">${esc(v.name)}</span>, then drag it into Applications`);
+    installBtn.textContent = v.installed ? "Replace instead" : "Install instead";
   } else {
     setHint(`Drag <span class="font-semibold text-ink/80 dark:text-ink-dark/80">${esc(v.name)}</span> into Applications to install`);
     installBtn.textContent = v.installed ? "Replace instead" : "Install instead";
@@ -346,7 +385,7 @@ async function flyIntoTarget(ghost) {
 
 async function simulateInstall() {
   const steps = [
-    ["Copying to ~/Applications…", 0.35],
+    [view.kind === "archive" ? "Extracting to ~/Applications…" : "Copying to ~/Applications…", 0.35],
     ["Installing icon…", 0.8],
     ["Adding to app menu…", 1],
   ];
@@ -418,8 +457,12 @@ addEventListener("keydown", (e) => {
   if (e.key === "Escape" && isApp && state !== "installing") backend.Quit();
 });
 
-// Files dropped on the window from a file manager (sent by Go).
-if (isApp) wails.EventsOn("view", (v) => state !== "installing" && render(v));
+// Files dropped on the window from a file manager (sent by Go). Large
+// archives take a few seconds to read, so say so meanwhile.
+if (isApp) {
+  wails.EventsOn("loading", (file) => state !== "installing" && setHint(`Reading ${esc(file)}…`));
+  wails.EventsOn("view", (v) => state !== "installing" && render(v));
+}
 
 // ---------- Mockup controls (browser only) ----------
 document.addEventListener("click", (e) => {
@@ -427,14 +470,16 @@ document.addEventListener("click", (e) => {
   if (action === "theme") root.classList.toggle("dark");
   if (action === "install" && state === "idle") install();
   if (action === "reset") render(MOCK_VIEW);
+  if (action === "archive") render(MOCK_ARCHIVE_VIEW);
   if (action === "empty") render({ ready: false, appsDir: "~/Applications" });
-  if (action === "error") render({ ready: false, error: "This file is not an AppImage", file: "notes.txt", appsDir: "~/Applications" });
+  if (action === "error") render({ ready: false, error: "This file isn't an AppImage or an app archive (.tar.gz, .tar.xz, .tar.bz2, .tar.zst, .tar or .zip)", file: "notes.txt", appsDir: "~/Applications" });
 });
 
 addEventListener("resize", () => (state === "idle" || state === "empty") && restCursors());
 
 // ---------- Start ----------
 for (const c of cursors) c.pos.style.transition = "none";
+if (isApp) setHint("Reading…");
 render(isApp ? await backend.Load() : MOCK_VIEW);
 requestAnimationFrame(() =>
   requestAnimationFrame(() => {

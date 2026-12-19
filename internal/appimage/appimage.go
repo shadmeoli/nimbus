@@ -31,8 +31,21 @@ var (
 	ErrType1       = errors.New("this is an old-style (type 1) AppImage, which isn't supported")
 )
 
-// Info describes an AppImage.
+// Kinds of installable file.
+const (
+	KindAppImage = "AppImage"
+	KindArchive  = "archive" // a .tar.gz, .tar.xz, .zip… holding an app's folder
+)
+
+// Program is an executable inside an app archive that could start the app.
+type Program struct {
+	Path string // relative to the app's folder
+	Arch string
+}
+
+// Info describes an AppImage or an app archive.
 type Info struct {
+	Kind   string // KindAppImage or KindArchive
 	Path   string // absolute path of the file
 	Size   int64
 	Type   int
@@ -50,6 +63,13 @@ type Info struct {
 	Desktop     *desktop.File // parsed embedded .desktop file (nil if none)
 	Icon        []byte        // PNG or SVG data (nil if none)
 	IconExt     string        // ".png" or ".svg"
+
+	// App archives only.
+	Format    string    // "tar.gz", "tar.xz", "tar.bz2", "tar.zst", "tar" or "zip"
+	Root      string    // top-level folder every entry sits in ("" if none)
+	Program   string    // the program that starts the app, relative to Root
+	Programs  []Program // every plausible program, best guess first
+	Ambiguous bool      // no clear winner among Programs: ask the user
 }
 
 // Open reads the AppImage at p.
@@ -104,7 +124,7 @@ func Open(p string) (*Info, error) {
 	}
 	sq := &image{fs: r.FS}
 
-	info := &Info{Path: abs, Size: st.Size(), Type: typ, Arch: arch, Offset: off}
+	info := &Info{Kind: KindAppImage, Path: abs, Size: st.Size(), Type: typ, Arch: arch, Offset: off}
 	info.StaticRuntime = isStatic(f)
 	info.readDesktop(sq)
 	info.readIcon(sq)
@@ -137,11 +157,23 @@ func elfEnd(h []byte) (int64, string, error) {
 	default:
 		return 0, "", ErrNotAppImage
 	}
-	arch := map[uint16]string{3: "i386", 0x28: "armhf", 0x3E: "x86_64", 0xB7: "aarch64"}[bo.Uint16(h[0x12:])]
-	if arch == "" {
-		arch = "unknown"
+	return int64(shoff) + int64(shentsize)*int64(shnum), ELFArch(h), nil
+}
+
+// ELFArch names the architecture in an ELF header (at least 20 bytes), or
+// returns "unknown".
+func ELFArch(h []byte) string {
+	if len(h) < 0x14 || !bytes.HasPrefix(h, []byte("\x7fELF")) {
+		return "unknown"
 	}
-	return int64(shoff) + int64(shentsize)*int64(shnum), arch, nil
+	var bo binary.ByteOrder = binary.LittleEndian
+	if h[5] == 2 {
+		bo = binary.BigEndian
+	}
+	if a := map[uint16]string{3: "i386", 0x28: "armhf", 0x3E: "x86_64", 0xB7: "aarch64"}[bo.Uint16(h[0x12:])]; a != "" {
+		return a
+	}
+	return "unknown"
 }
 
 // isStatic reports whether the runtime ELF has no dynamic loader.
@@ -225,7 +257,7 @@ func (info *Info) readIcon(im *image) {
 		if !ok {
 			return false
 		}
-		if ext := sniffIcon(b); ext != "" {
+		if ext := SniffIcon(b); ext != "" {
 			info.Icon, info.IconExt = b, ext
 			return true
 		}
@@ -287,7 +319,8 @@ func themeIcons(im *image, name string) []string {
 	return out
 }
 
-func sniffIcon(b []byte) string {
+// SniffIcon returns ".png" or ".svg" for icon data, or "".
+func SniffIcon(b []byte) string {
 	if bytes.HasPrefix(b, []byte("\x89PNG\r\n\x1a\n")) {
 		return ".png"
 	}
@@ -309,10 +342,10 @@ func (info *Info) fillDefaults() {
 	}
 	base := strings.TrimSuffix(filepath.Base(info.Path), filepath.Ext(info.Path))
 	if info.Name == "" {
-		info.Name = nameFromFile(base)
+		info.Name = NameFromFile(base)
 	}
 	if info.Version == "" {
-		info.Version = versionFromFile(base)
+		info.Version = VersionFromFile(base)
 	}
 	id := strings.TrimSuffix(info.DesktopName, ".desktop")
 	if id == "" {
@@ -321,10 +354,10 @@ func (info *Info) fillDefaults() {
 	info.ID = Slug(id)
 }
 
-var versionRe = regexp.MustCompile(`(?:^|[-_ ])v?(\d+(?:\.\d+)+(?:[-+.][0-9A-Za-z.]+)?)`)
+var versionRe = regexp.MustCompile(`(?:^|[-_ .])v?(\d+(?:\.\d+)+(?:[-+.][0-9A-Za-z.]+)?)`)
 
-// versionFromFile guesses a version from names like "Foo-1.2.3-x86_64".
-func versionFromFile(base string) string {
+// VersionFromFile guesses a version from names like "Foo-1.2.3-x86_64".
+func VersionFromFile(base string) string {
 	base = trimArch(base)
 	if m := versionRe.FindStringSubmatch(base); m != nil {
 		return m[1]
@@ -332,7 +365,8 @@ func versionFromFile(base string) string {
 	return ""
 }
 
-func nameFromFile(base string) string {
+// NameFromFile guesses an app name from a file name without its extension.
+func NameFromFile(base string) string {
 	base = trimArch(base)
 	if loc := versionRe.FindStringIndex(base); loc != nil && loc[0] > 0 {
 		base = base[:loc[0]]
@@ -344,7 +378,10 @@ func nameFromFile(base string) string {
 	return base
 }
 
-var archRe = regexp.MustCompile(`(?i)[-_.]?(x86[-_]64|amd64|aarch64|arm64|armhf|i[36]86)$`)
+var archRe = regexp.MustCompile(`(?i)[-_.]?(x86[-_]64|x64|amd64|aarch64|arm64|armhf|i[36]86)$`)
+
+// TrimArch removes an architecture suffix such as "-x86_64".
+func TrimArch(s string) string { return trimArch(s) }
 
 func trimArch(s string) string { return archRe.ReplaceAllString(s, "") }
 

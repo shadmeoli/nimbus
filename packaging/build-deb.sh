@@ -40,9 +40,10 @@ Provides: appimage-installer
 Section: utils
 Priority: optional
 Homepage: https://github.com/shadmeoli/nimbus
-Description: Nimbus, a Mac-style drag-to-install window for AppImages
- Open an AppImage, drag its icon into Applications, and it is copied to
- ~/Applications and added to the app menu with its icon. Run
+Description: Nimbus, a Mac-style drag-to-install window for Linux apps
+ Open an AppImage or an app archive (.tar.gz, .tar.xz, .tar.bz2, .tar.zst,
+ .zip), drag its icon into Applications, and it is put in ~/Applications
+ and added to the app menu with its icon. Run
  "nimbus --register" to make it the default app for
  .AppImage files.
 CONTROL

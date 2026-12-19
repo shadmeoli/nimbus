@@ -16,6 +16,7 @@
       <button data-mock="theme" class="rounded-full px-3 py-1.5 hover:bg-black/5 dark:hover:bg-white/10">Toggle theme</button>
       <button data-mock="install" class="rounded-full px-3 py-1.5 hover:bg-black/5 dark:hover:bg-white/10">Simulate install</button>
       <button data-mock="reset" class="rounded-full px-3 py-1.5 hover:bg-black/5 dark:hover:bg-white/10">Reset</button>
+      <button data-mock="archive" class="rounded-full px-3 py-1.5 hover:bg-black/5 dark:hover:bg-white/10">Archive</button>
       <button data-mock="empty" class="rounded-full px-3 py-1.5 hover:bg-black/5 dark:hover:bg-white/10">Empty</button>
       <button data-mock="error" class="rounded-full px-3 py-1.5 hover:bg-black/5 dark:hover:bg-white/10">Error</button>
     </div>
@@ -48,7 +49,7 @@
           >
             <img id="app-img" src="/app.svg" alt="" draggable="false" class="size-full object-contain" />
           </button>
-          <p id="app-name" class="mt-4 max-w-40 truncate text-[14px] font-semibold tracking-tight">No AppImage</p>
+          <p id="app-name" class="mt-4 max-w-40 truncate text-[14px] font-semibold tracking-tight">No app</p>
           <p id="app-meta" class="mt-0.5 max-w-40 truncate text-[11.5px] text-ink/45 dark:text-ink-dark/45">&nbsp;</p>
         </div>
 
@@ -122,9 +123,16 @@
         <div id="footer-idle" class="flex w-full items-center justify-between group-data-[state=done]/win:hidden">
           <div class="min-w-0 pr-4">
             <p id="hint" aria-live="polite" class="truncate text-[13px] text-ink/55 group-data-[state=error]/win:text-[#b4532a] dark:text-ink-dark/55 dark:group-data-[state=error]/win:text-[#f0a07a]">
-              Drop an AppImage on this window, or choose one
+              Drop an AppImage or app archive on this window, or choose one
             </p>
             <p id="notice" class="mt-1 hidden truncate text-[11.5px] text-ink/45 dark:text-ink-dark/45"></p>
+            <label id="program-row" class="mt-1.5 hidden items-center gap-2 text-[11.5px] text-ink/55 dark:text-ink-dark/55">
+              <span class="shrink-0">Starts with</span>
+              <select
+                id="program-select"
+                class="max-w-60 min-w-0 truncate rounded-md bg-ink/[0.06] px-1.5 py-0.5 font-mono text-[11px] text-ink/80 ring-1 ring-ink/10 outline-none focus-visible:ring-accent/50 dark:bg-white/[0.07] dark:text-ink-dark/80 dark:ring-white/10"
+              ></select>
+            </label>
           </div>
           <button
             id="install-btn"

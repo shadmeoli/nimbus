@@ -1,5 +1,6 @@
-// Package install puts an AppImage in ~/Applications and integrates it with
-// the desktop: a .desktop entry in the app menu and an icon.
+// Package install puts an AppImage, or the folder of an app archive, in
+// ~/Applications and integrates it with the desktop: a .desktop entry in the
+// app menu and an icon.
 package install
 
 import (
@@ -15,6 +16,7 @@ import (
 	"time"
 
 	"github.com/shadmeoli/nimbus/internal/appimage"
+	"github.com/shadmeoli/nimbus/internal/archive"
 	"github.com/shadmeoli/nimbus/internal/desktop"
 )
 
@@ -57,7 +59,9 @@ type Record struct {
 	ID          string    `json:"id"`
 	Name        string    `json:"name"`
 	Version     string    `json:"version"`
-	AppImage    string    `json:"appimage"`
+	Kind        string    `json:"kind,omitempty"` // "" (AppImage) or appimage.KindArchive
+	AppImage    string    `json:"appimage"`       // the file the menu entry runs
+	Dir         string    `json:"dir,omitempty"`  // the app's folder, for archives
 	DesktopFile string    `json:"desktopFile"`
 	Icon        string    `json:"icon,omitempty"`
 	InstalledAt time.Time `json:"installedAt"`
@@ -83,7 +87,8 @@ func New() (*Installer, error) {
 // Progress receives install progress: a short description and 0..1.
 type Progress func(step string, fraction float64)
 
-// Install copies info's AppImage into place and adds it to the app menu.
+// Install copies info's AppImage (or extracts its archive) into place and
+// adds it to the app menu.
 func (in *Installer) Install(info *appimage.Info, progress Progress) (*Record, error) {
 	if progress == nil {
 		progress = func(string, float64) {}
@@ -95,20 +100,28 @@ func (in *Installer) Install(info *appimage.Info, progress Progress) (*Record, e
 	}
 	prev, _ := in.Find(info.ID)
 
-	// 1. Copy the AppImage.
-	progress("Copying to "+tildePath(in.P.Apps)+"…", 0)
-	dest := filepath.Join(in.P.Apps, fileName(info))
-	if err := copyFile(info.Path, dest, func(f float64) { progress("Copying to "+tildePath(in.P.Apps)+"…", f*0.75) }); err != nil {
-		return nil, fmt.Errorf("copying the AppImage: %w", err)
-	}
-
 	rec := &Record{
 		ID:          info.ID,
 		Name:        info.Name,
 		Version:     info.Version,
-		AppImage:    dest,
 		DesktopFile: filepath.Join(in.P.Desktop, Prefix+info.ID+".desktop"),
 		InstalledAt: time.Now().UTC(),
+	}
+
+	// 1. Copy the AppImage, or extract the archive.
+	if info.Kind == appimage.KindArchive {
+		dir, err := in.extract(info, prev, progress)
+		if err != nil {
+			return nil, err
+		}
+		rec.Kind, rec.Dir = appimage.KindArchive, dir
+		rec.AppImage = filepath.Join(dir, filepath.FromSlash(info.Program))
+	} else {
+		progress("Copying to "+tildePath(in.P.Apps)+"…", 0)
+		rec.AppImage = filepath.Join(in.P.Apps, fileName(info))
+		if err := copyFile(info.Path, rec.AppImage, func(f float64) { progress("Copying to "+tildePath(in.P.Apps)+"…", f*0.75) }); err != nil {
+			return nil, fmt.Errorf("copying the AppImage: %w", err)
+		}
 	}
 
 	// 2. Icon.
@@ -128,7 +141,12 @@ func (in *Installer) Install(info *appimage.Info, progress Progress) (*Record, e
 
 	// Remove leftovers from an earlier install of the same app.
 	if prev != nil {
-		if prev.AppImage != dest && isOwned(prev.AppImage, in.P.Apps) {
+		switch {
+		case prev.Dir != "":
+			if prev.Dir != rec.Dir && isOwned(prev.Dir, in.P.Apps) {
+				os.RemoveAll(prev.Dir)
+			}
+		case prev.AppImage != rec.AppImage && isOwned(prev.AppImage, in.P.Apps):
 			os.Remove(prev.AppImage)
 		}
 		if prev.Icon != "" && prev.Icon != rec.Icon {
@@ -157,11 +175,22 @@ func (in *Installer) Uninstall(id string) (*Record, error) {
 		return nil, fmt.Errorf("%q is not installed", id)
 	}
 	var errs []error
-	for _, p := range []string{rec.DesktopFile, rec.Icon, rec.AppImage} {
+	files := []string{rec.DesktopFile, rec.Icon}
+	if rec.Dir == "" {
+		files = append(files, rec.AppImage)
+	}
+	for _, p := range files {
 		if p == "" {
 			continue
 		}
 		if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
+			errs = append(errs, err)
+		}
+	}
+	if rec.Dir != "" {
+		if !isOwned(rec.Dir, in.P.Apps) {
+			errs = append(errs, fmt.Errorf("left %s in place: it isn't inside %s", rec.Dir, in.P.Apps))
+		} else if err := os.RemoveAll(rec.Dir); err != nil {
 			errs = append(errs, err)
 		}
 	}
@@ -282,12 +311,65 @@ func desktopEntry(info *appimage.Info, rec *Record) []byte {
 	return d.Bytes()
 }
 
-func fileName(info *appimage.Info) string {
+func fileName(info *appimage.Info) string { return safeName(info) + ".AppImage" }
+
+func safeName(info *appimage.Info) string {
 	name := strings.NewReplacer("/", "-", "\x00", "").Replace(strings.TrimSpace(info.Name))
-	if name == "" || name == "." || name == ".." {
+	if name == "" || name == "." || name == ".." || strings.HasPrefix(name, ".") {
 		name = info.ID
 	}
-	return name + ".AppImage"
+	return name
+}
+
+// extract unpacks an app archive into its folder in ~/Applications and
+// returns the folder. It extracts into a hidden folder first, so a failed
+// install leaves an earlier one untouched.
+func (in *Installer) extract(info *appimage.Info, prev *Record, progress Progress) (string, error) {
+	step := "Extracting to " + tildePath(in.P.Apps) + "…"
+	progress(step, 0)
+	tmp, err := os.MkdirTemp(in.P.Apps, ".nimbus-extract-*")
+	if err != nil {
+		return "", err
+	}
+	defer os.RemoveAll(tmp) // no-op once renamed
+	if err := os.Chmod(tmp, 0o755); err != nil {
+		return "", err
+	}
+	if err := archive.Extract(info, tmp, func(f float64) { progress(step, f*0.75) }); err != nil {
+		return "", fmt.Errorf("extracting the archive: %w", err)
+	}
+
+	// Reuse the folder of an earlier install; never replace a folder Nimbus
+	// didn't create.
+	name := safeName(info)
+	dest := filepath.Join(in.P.Apps, name)
+	if prev != nil && prev.Dir != "" && filepath.Dir(prev.Dir) == in.P.Apps {
+		dest = prev.Dir
+	} else {
+		for i := 2; exists(dest) || isLink(dest); i++ {
+			dest = filepath.Join(in.P.Apps, fmt.Sprintf("%s %d", name, i))
+		}
+	}
+	if exists(dest) {
+		old, err := os.MkdirTemp(in.P.Apps, ".nimbus-old-*")
+		if err != nil {
+			return "", err
+		}
+		os.Remove(old)
+		if err := os.Rename(dest, old); err != nil {
+			return "", fmt.Errorf("replacing %s: %w", tildePath(dest), err)
+		}
+		defer os.RemoveAll(old)
+	}
+	if err := os.Rename(tmp, dest); err != nil {
+		return "", err
+	}
+	return dest, nil
+}
+
+func isLink(p string) bool {
+	st, err := os.Lstat(p)
+	return err == nil && st.Mode()&os.ModeSymlink != 0
 }
 
 // copyFile copies src to dst atomically and makes it executable. When src
@@ -380,7 +462,7 @@ func writeAtomic(dst string, data []byte, mode os.FileMode) error {
 
 func isOwned(p, dir string) bool {
 	rel, err := filepath.Rel(dir, p)
-	return err == nil && !strings.HasPrefix(rel, "..") && !filepath.IsAbs(rel)
+	return err == nil && rel != "." && rel != ".." && !strings.HasPrefix(rel, "../") && !filepath.IsAbs(rel)
 }
 
 func refreshDesktopDB(dir string) {
