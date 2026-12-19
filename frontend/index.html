@@ -27,6 +27,18 @@
       data-state="empty"
       class="window-surface grain group/win relative flex h-[412px] w-[680px] flex-col overflow-hidden rounded-[22px] text-ink ring-1 ring-black/10 dark:text-ink-dark dark:ring-white/10"
     >
+      <!-- Installed apps (opens the panel below) -->
+      <button
+        id="apps-btn"
+        class="absolute top-4 right-5 z-30 flex items-center gap-1.5 rounded-full bg-ink/[0.05] px-3 py-1.5 text-[12px] font-semibold text-ink/55 ring-1 ring-ink/5 transition hover:bg-ink/10 hover:text-ink disabled:pointer-events-none disabled:opacity-40 dark:bg-white/[0.06] dark:text-ink-dark/55 dark:ring-white/5 dark:hover:bg-white/[0.12] dark:hover:text-ink-dark"
+      >
+        <svg viewBox="0 0 16 16" class="size-3.5" fill="currentColor" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.5" /><rect x="9" y="1.5" width="5.5" height="5.5" rx="1.5" />
+          <rect x="1.5" y="9" width="5.5" height="5.5" rx="1.5" /><rect x="9" y="9" width="5.5" height="5.5" rx="1.5" />
+        </svg>
+        Installed
+      </button>
+
       <!-- Floating cursor companions (rendered by main.js) -->
       <div id="cursors" class="pointer-events-none absolute inset-0 z-20" aria-hidden="true"></div>
 
@@ -164,6 +176,27 @@
           </div>
         </div>
       </footer>
+
+      <!-- Installed apps panel -->
+      <section id="apps-panel" aria-labelledby="apps-title" class="window-surface absolute inset-0 z-[35] hidden flex-col">
+        <header class="flex h-16 shrink-0 items-center justify-between border-b border-ink/10 px-7 dark:border-white/10">
+          <h2 id="apps-title" class="text-[14px] font-semibold tracking-tight">
+            Installed apps <span id="apps-count" class="ml-1 font-normal text-ink/40 dark:text-ink-dark/40"></span>
+          </h2>
+          <button
+            id="apps-close"
+            class="rounded-full bg-ink/[0.06] px-4 py-1.5 text-[12.5px] font-semibold text-ink/70 ring-1 ring-ink/5 transition hover:bg-ink/10 hover:text-ink dark:bg-white/[0.07] dark:text-ink-dark/70 dark:ring-white/5 dark:hover:bg-white/[0.12] dark:hover:text-ink-dark"
+          >
+            Done
+          </button>
+        </header>
+        <p id="apps-error" aria-live="polite" class="hidden shrink-0 truncate px-7 pt-3 text-[12px] text-[#b4532a] dark:text-[#f0a07a]"></p>
+        <ul id="apps-list" class="min-h-0 flex-1 overflow-y-auto px-4 py-3"></ul>
+        <div id="apps-empty" class="hidden flex-1 flex-col items-center justify-center gap-1 pb-10 text-center">
+          <p class="text-[13.5px] font-semibold text-ink/70 dark:text-ink-dark/70">Nothing installed yet</p>
+          <p class="text-[12px] text-ink/45 dark:text-ink-dark/45">Apps you install with Nimbus show up here.</p>
+        </div>
+      </section>
     </div>
 
     <script type="module" src="/src/main.js"></script>

@@ -43,6 +43,7 @@ Releases are built by GitHub Actions when a `v*` tag is pushed
 nimbus Some-App.AppImage   # open the installer window
 nimbus app-1.0.tar.gz      # same for an app archive
 nimbus                     # empty window: drop a file on it or choose one
+                           # (the Installed button lists installed apps, with Uninstall)
 nimbus --install FILE      # install without a window
 nimbus --install FILE --program bin/app   # pick the program that starts an archived app
 nimbus --list              # list installed apps

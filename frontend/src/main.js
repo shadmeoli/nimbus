@@ -170,6 +170,7 @@ function setState(next) {
   state = next;
   win.dataset.state = next;
   installBtn.disabled = next === "installing" || next === "done";
+  $("apps-btn").disabled = next === "installing";
 }
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -454,7 +455,9 @@ $("open-btn").addEventListener("click", async (e) => {
 
 
 addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && isApp && state !== "installing") backend.Quit();
+  if (e.key !== "Escape") return;
+  if (appsOpen) closeApps();
+  else if (isApp && state !== "installing") backend.Quit();
 });
 
 // Files dropped on the window from a file manager (sent by Go). Large
@@ -463,6 +466,131 @@ if (isApp) {
   wails.EventsOn("loading", (file) => state !== "installing" && setHint(`Reading ${esc(file)}…`));
   wails.EventsOn("view", (v) => state !== "installing" && render(v));
 }
+
+// ---------- Installed apps ----------
+const appsBtn = $("apps-btn");
+const appsPanel = $("apps-panel");
+const appsList = $("apps-list");
+const appsError = $("apps-error");
+let appsOpen = false;
+let appsChanged = false; // something was uninstalled while the panel was open
+
+let mockInstalled = [
+  { id: "stratus", name: "Stratus", version: "2.4.1", kind: "AppImage", location: "~/Applications/Stratus.AppImage", icon: "/sample-app.svg" },
+  { id: "firefox", name: "Firefox", version: "133.0", kind: "archive", location: "~/Applications/Firefox", icon: "" },
+  { id: "notes", name: "Notes", version: "", kind: "AppImage", location: "~/Applications/Notes.AppImage", icon: "", missing: true },
+];
+
+const BTN_QUIET =
+  "rounded-full px-3 py-1.5 text-[12px] font-semibold text-ink/55 ring-1 ring-ink/10 transition hover:bg-ink/[0.06] hover:text-ink disabled:opacity-40 dark:text-ink-dark/55 dark:ring-white/10 dark:hover:bg-white/[0.07] dark:hover:text-ink-dark";
+const BTN_DANGER =
+  "rounded-full bg-[#b4532a] px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-[#9c4521] disabled:opacity-50 dark:bg-[#c8643a] dark:hover:bg-[#b4532a]";
+
+function button(text, cls, onClick) {
+  const b = document.createElement("button");
+  b.textContent = text;
+  b.className = cls;
+  b.addEventListener("click", onClick);
+  return b;
+}
+
+function appRow(app) {
+  const li = document.createElement("li");
+  li.className = "flex items-center gap-3 rounded-xl px-3 py-2 transition-opacity duration-300 hover:bg-ink/[0.04] dark:hover:bg-white/[0.04]";
+  li.dataset.id = app.id;
+
+  const img = document.createElement("img");
+  img.src = app.icon || FALLBACK_ICON;
+  img.alt = "";
+  img.draggable = false;
+  img.className = "size-9 shrink-0 object-contain";
+
+  const text = document.createElement("div");
+  text.className = "min-w-0 flex-1";
+  const meta = [app.version, app.kind === "archive" ? "folder" : "AppImage"].filter(Boolean).join(" · ");
+  text.innerHTML = `
+    <p class="truncate text-[13px] font-semibold">${esc(app.name)}
+      <span class="ml-1 font-normal text-ink/45 dark:text-ink-dark/45">${esc(meta)}</span>
+      ${app.missing ? '<span class="ml-1 rounded-full px-1.5 py-px text-[10.5px] font-semibold text-[#b4532a] ring-1 ring-[#b4532a]/30 dark:text-[#f0a07a]">files missing</span>' : ""}
+    </p>
+    <p class="truncate font-mono text-[11px] text-ink/40 dark:text-ink-dark/40" title="${esc(app.location)}">${esc(app.location)}</p>`;
+
+  const actions = document.createElement("div");
+  actions.className = "flex shrink-0 items-center gap-1.5";
+  const idle = () => actions.replaceChildren(button("Uninstall", BTN_QUIET, confirm));
+  function confirm() {
+    const remove = button("Remove", BTN_DANGER, () => uninstall(app, li, remove));
+    actions.replaceChildren(button("Cancel", BTN_QUIET, idle), remove);
+    remove.focus();
+  }
+  idle();
+
+  li.append(img, text, actions);
+  return li;
+}
+
+function renderApps(apps) {
+  $("apps-count").textContent = apps.length ? String(apps.length) : "";
+  appsList.replaceChildren(...apps.map(appRow));
+  const empty = apps.length === 0;
+  appsList.classList.toggle("hidden", empty);
+  $("apps-empty").classList.toggle("hidden", !empty);
+  $("apps-empty").classList.toggle("flex", empty);
+}
+
+function showAppsError(text) {
+  appsError.textContent = text || "";
+  appsError.classList.toggle("hidden", !text);
+}
+
+async function uninstall(app, li, btn) {
+  btn.disabled = true;
+  btn.textContent = "Removing…";
+  showAppsError("");
+  let apps;
+  try {
+    if (isApp) {
+      apps = await backend.Uninstall(app.id);
+    } else {
+      await wait(400);
+      apps = mockInstalled = mockInstalled.filter((a) => a.id !== app.id);
+    }
+  } catch (err) {
+    showAppsError(`Couldn't fully remove ${app.name}: ${errorText(err)}`);
+    if (isApp) apps = await backend.Installed().catch(() => null);
+    if (!apps) return;
+  }
+  appsChanged = true;
+  li.style.opacity = "0";
+  await wait(200);
+  renderApps(apps);
+}
+
+async function openApps() {
+  if (state === "installing") return;
+  appsOpen = true;
+  appsChanged = false;
+  showAppsError("");
+  appsPanel.classList.replace("hidden", "flex");
+  try {
+    renderApps(isApp ? await backend.Installed() : mockInstalled);
+  } catch (err) {
+    renderApps([]);
+    showAppsError(`Couldn't read the installed apps: ${errorText(err)}`);
+  }
+  $("apps-close").focus();
+}
+
+async function closeApps() {
+  appsOpen = false;
+  appsPanel.classList.replace("flex", "hidden");
+  appsBtn.focus();
+  // The loaded app may have just been uninstalled: refresh what the window says.
+  if (appsChanged && isApp && state !== "installing") render(await backend.Current());
+}
+
+appsBtn.addEventListener("click", openApps);
+$("apps-close").addEventListener("click", closeApps);
 
 // ---------- Mockup controls (browser only) ----------
 document.addEventListener("click", (e) => {
